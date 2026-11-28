@@ -18,8 +18,9 @@ import re
 src = open('casa_maiten_3d.py').read()
 t = '$t'
 g = lambda k: int(re.search(r'\"%s\": (\d+)' % k, src).group(1))
-# s3p = s3 con la pausa sobre cada piso: dura PAUSA_N cuadros más que s3
-print(g('s3') + int(re.search(r'PAUSA_N = (\d+)', src).group(1)) if t == 's3p' else g(t))")
+# s3p = s3 con las pausas del barrido: dura lo que sumen las pausas más que s3
+pausas = sum(int(m) for m in re.findall(r'\(\s*\d+\s*,\s*(\d+)\s*\)', re.search(r'PAUSAS = \[(.*?)\]', src, re.S).group(1)))
+print(g('s3') + pausas if t == 's3p' else g(t))")
         k=$(find frames_maiten/$t -name 'f_*.png' -size +10k 2>/dev/null | wc -l)
         printf "  %s: %3d / %3d cuadros (%3d %%)\n" "$t" "$k" "$n" $((100 * k / n))
       done
