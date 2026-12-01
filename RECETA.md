@@ -227,8 +227,29 @@ corte es un recurso de presentación, no un agujero en la casa.
 tiene que estar la sombra de la casa completa y nada más. Si se ven rectángulos sueltos sobre el
 suelo, son los vidrios.
 
-Está resuelto en `casa_roble_3d.py` (`section_groups()`); Lingue, Huingán, Peumo y Boldo todavía
-tienen la versión vieja, así que al derivar una casa nueva de ellas hay que llevarse el arreglo.
+Mirarlo a ojo no siempre alcanza: si el suelo tiene vegetación alta la sombra se pierde entre
+las plantas, y desde una cámara baja el techo se ve de canto y cortarlo no se nota. Conviene
+hacerlo **con números**, que además no depende del criterio de nadie: se renderiza **dos veces
+la misma toma**, una con el corte a media altura y otra sin corte, y se restan. Si el corte está
+bien hecho la diferencia queda confinada a la casa y el suelo da cero; si se está comiendo las
+sombras, la diferencia se extiende por todo el suelo. La toma tiene que ser **alta**, para ver a
+la vez la casa y el suelo donde cae su sombra. En Coihue (`--vista corte_test` y `--vista
+corte_sin`, que son la misma cámara) dio 13,87 de diferencia media en la casa y **0,01** en el
+suelo y la sombra.
+
+Está resuelto en **`casa_coihue_3d.py`** (`section_groups()`, más `revisar_sombra_corte()` para
+el cuadro de prueba); Lingue, Huingán, Peumo y Boldo todavía tienen la versión vieja, así que al
+derivar una casa nueva de ellas hay que llevarse el arreglo.
+
+> Esta receta decía que el arreglo estaba en `casa_roble_3d.py`. **Ese archivo no existe en el
+> repositorio ni en el historial de git**, así que no había de dónde heredarlo y hubo que
+> escribirlo de nuevo desde esta sección. Está escrito en Coihue; copiarlo de ahí.
+
+Y ojo con el segundo trozo del corte: Peumo y Boldo, además del shader, borran con nodos de
+geometría las caras que quedan sobre el plano. **Eso no se puede arreglar con `Is Camera Ray`**:
+los nodos de geometría se evalúan una vez, antes de trazar, así que borrar la cara la borra
+también para el sol. En Coihue el corte es **sólo de shader**, y lo que cuesta son rebotes de
+transparencia (16 en vez de 10).
 
 **Y si se rehace s3, hay que regenerar s4.** La sección 4 no es render: es post 2D construido
 sobre el **último cuadro de s3** (`tools/plano_<casa>.py`). Si s3 se vuelve a renderizar y s4 no
@@ -285,7 +306,7 @@ En **orden de trabajo** (el acordado con el usuario; `PENDIENTES.md` dice qué f
 | 5 | **Mañío** | Playa urbanizada | Playa | `casa_huingan_3d.py` | pendiente |
 | 6 | **Roble** | Nieve tipo centro de ski | Nieve | hereda de Peumo | pendiente |
 | 7 | **Maitén** | Mar roca | Costa rocosa | `casa_huingan_3d.py` | pendiente |
-| 8 | **Coihue** | Campo, *que se note el trigo* | Campo | `casa_lingue_3d.py` | pendiente |
+| 8 | **Coihue** | Campo, *que se note el trigo* | Campo | `casa_lingue_3d.py` | escena lista, fotos a revisión |
 | 9 | **Ciprés** | Playa del norte (más seco) | Playa | `casa_huingan_3d.py` ⚠️ | pendiente |
 
 > ⚠️ **Ciprés**: el primer intento del proyecto fue una escena de **campo al atardecer**, que no
@@ -320,9 +341,44 @@ posición al sol, la luz es difusa. Los valores ya medidos de cada familia está
 
 **Campo** — base ya resuelta en Lingue: potreros, álamos, cerros. WB 6500, exposición 0.0.
 *Coihue* pide que **el trigo sea protagonista**: campo dorado maduro como masa principal, no como
-fondo. Esparcirlo con la misma lógica de atributo del §3 (que respete camino y entorno de la
-casa), con variación de altura y de tono, y **animarlo con viento** — un trigal quieto se ve
-muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
+fondo. Resuelto en `casa_coihue_3d.py`; lo que se aprendió, por si sirve para otra escena de
+cultivo:
+
+- **El trigo se modela, no se tiñe.** Una caña son 19 triángulos: tres tramos de caña, espiga de
+  diez granos pareados, **barbas** y una hoja arqueada. Las barbas son lo que lo hace leer como
+  trigo a contraluz; sin ellas es pasto amarillo. Y la hoja va angosta: con una hoja larga y
+  plana el trigal de cerca se llena de hojuelas.
+- **Translucidez en el material**, que es el equivalente al subsurface de la nieve: la paja es
+  casi un papel y con el sol detrás se enciende. Sin eso el trigal a contraluz es una masa negra.
+  El color sale de `Object Info > Random`, si no el campo se ve de alfombra.
+- **Tres bandas de detalle con la misma densidad de cañas por m2** (~150-190): espigas sueltas
+  hasta 16 m, matas de 14 cañas hasta 42, matas de 34 hasta 72, y de ahí el material. Si las
+  bandas no empatan en cañas/m2 el trigal se ralea con la distancia y se ve dónde termina cada
+  una. Más allá de 72 m la caña es subpíxel a 720 px de ancho: ahí manda el color del material,
+  no la geometría, y ese material tiene que medir **igual de oscuro y de saturado** que el trigo
+  instanciado (se mide sobre un cuadro de prueba, no a ojo).
+- **Viento con ruido 4D que además se desplaza** en el sentido del viento: la cuarta dimensión
+  avanza con el tiempo (la espiga vibra en el sitio) y el punto de muestreo se corre (la racha
+  cruza el campo). Las dos cosas juntas son lo que se ve en un trigal.
+- **Sol bajo y el trigo a contraluz** es lo que da el efecto: `tools/get_assets_hdri.sh campo`
+  baja cinco candidatos de campo con sol bajo. Quedó `lonely_road_afternoon` (9,1°). Con
+  `bloem_field_sunrise` (1,1°) la casa queda en silueta y no se lee la arquitectura.
+
+Tres trampas de los nodos de geometría que costaron varios cuadros de prueba, y que valen para
+cualquier esparcido:
+
+1. **`Distance Min` en 0 con reparto POISSON no genera ningún punto.** Hay que darle un valor.
+2. **`Density Max` y `Density Factor` no son lo mismo**: el primero es la densidad tope en
+   puntos/m2 y el segundo un campo **de 0 a 1** que la modula. Mandarle la densidad ya
+   multiplicada a los dos satura el factor en 1 y se pierden las exclusiones (era, caminos).
+3. **`Rotate Instances` con `Local Space` apagado lee el pivote en coordenadas del mundo.**
+   Dejarlo en (0,0,0) hace girar cada instancia alrededor del origen de la escena: las de cerca
+   casi no se mueven y las de lejos salen disparadas o se hunden. El pivote tiene que ser la
+   **posición de la propia instancia**.
+
+Y una del terreno: si la malla gruesa del fondo y la fina se superponen, la gruesa **asoma por
+encima** aunque las dos muestreen la misma función de altura, porque con paso de 10 m corta las
+curvas por la cuerda. Hundirla no alcanza; hay que hacerle un hueco del tamaño de la fina.
 
 **Playa** — base resuelta en Huingán: duna, matorral costero, pasarela, mar con oleaje y espuma.
 - *Mañío* (**urbanizada**): el mar y la arena se reutilizan tal cual; lo que cambia es el

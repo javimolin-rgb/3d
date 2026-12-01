@@ -13,6 +13,9 @@ UA="neorigen-render/1.0"
 nieve="snowy_forest snowy_forest_path_01 snowy_hillside horn-koppe_snow snow_field_2 snowy_field"
 # Boldo: lago con orilla opuesta visible (es lo que se refleja).
 lago="lakeside lakeside_sunrise montorfano shudu_lake"
+# Coihue: trigal al atardecer. El enganche pide el trigo a contraluz (RECETA.md §5), así que
+# todos son de sol bajo y de campo abierto; nada de costa ni de ciudad en el horizonte.
+campo="lonely_road_afternoon mealie_road rolling_hills spaichingen_hill bloem_field_sunrise"
 
 get() {  # id familia
   local out="$DEST/$2/${1}_2k.exr"
@@ -23,7 +26,7 @@ get() {  # id familia
   echo "  $1"
 }
 
-for fam in "${@:-nieve lago}"; do
+for fam in "${@:-nieve lago campo}"; do
   eval "ids=\${$fam:-}"
   [ -z "$ids" ] && { echo "familia desconocida: $fam" >&2; exit 1; }
   echo "$fam:"

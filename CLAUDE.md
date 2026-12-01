@@ -81,8 +81,13 @@ para los rayos de cámara** (`Light Path > Is Camera Ray`). Si no, lo que queda 
 deja de existir también para el sol: el techo no proyecta sombra, pero los vidrios sí, y quedan
 **los marcos de las ventanas volando sobre el suelo**, despegados de la casa y cada vez más
 arriba a medida que el corte sube. El corte es un recurso de presentación, no un agujero en la
-casa. Cómo revisarlo está en `RECETA.md` §3; hoy sólo `casa_roble_3d.py` lo tiene resuelto, así
-que al partir una casa nueva desde Lingue, Huingán, Peumo o Boldo hay que llevarse el arreglo.
+casa. Cómo revisarlo está en `RECETA.md` §3; hoy sólo **`casa_coihue_3d.py`** lo tiene resuelto,
+así que al partir una casa nueva desde Lingue, Huingán, Peumo o Boldo hay que llevarse el
+arreglo. (Esta nota decía antes que estaba en `casa_roble_3d.py`: **ese archivo no existe en el
+repo ni en el historial de git**, así que no había nada que heredar y hubo que escribirlo desde
+la receta.) Ojo además con el borrado de caras por nodos de geometría que hacen Peumo y Boldo:
+eso **no** se arregla con `Is Camera Ray`, porque los nodos se evalúan antes de trazar; el corte
+tiene que ser sólo de shader, y lo que cuesta son rebotes de transparencia.
 
 ## Renders de video (largos)
 
@@ -199,6 +204,15 @@ que al partir una casa nueva desde Lingue, Huingán, Peumo o Boldo hay que lleva
   sobre el agua son ~29 cuadros/hora; acercándose baja a 21 (entra más bosque y más reflejo); en
   la cenital sube a 38, porque desde arriba casi no entra bosque. s1 tardó 9,5 h, s2 8 h, s3 7 h
   y s5 6 h, en cuatro núcleos.
+- Casa Coihue (campo con trigo): `casa_coihue_3d.py` (casa desde el STL con
+  `tools/extraer_coihue_stl.py`; HDRI de campo con sol bajo con `tools/get_assets_hdri.sh campo`,
+  elegido `lonely_road_afternoon`). El trigo es **por procedimiento**, no descargado: espigas con
+  barbas en tres bandas de detalle, con viento de ruido 4D que se desplaza. Fotos de aprobación
+  con `tools/fotos_coihue.sh` (`output/coihue_propuesta/`), secciones con
+  `setsid nohup tools/render_coihue.sh s1 [s2 ...] &`. Es de **un piso**: no hay sección `s3p`.
+  `--sin_casa 1` arma el paisaje sin cargar el STL, que es como conviene iterar el trigal.
+  Es la primera casa con el corte de s3 correcto (sólo rayos de cámara) y con las hojas de
+  puerta cerradas sobre su bisagra (`cerrar_puertas()`).
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
   Poly Haven con `tools/get_assets_playa.sh`). Recorrido de dron por secciones (`SECCIONES` en el script):
   `setsid nohup tools/render_huingan.sh s1 [s2 ...] &` (cuadros en `frames_huingan/<sección>/`, avance en

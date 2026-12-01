@@ -15,7 +15,7 @@ primero.
 5. **Mañío** — playa urbanizada
 6. **Roble** — nieve tipo centro de ski
 7. **Maitén** — mar roca
-8. **Coihue** — campo, que se note el trigo
+8. **Coihue** — campo, que se note el trigo (escena armada, fotos a revisión)
 9. **Ciprés** — playa del norte (más seco)
 
 Conviene que Peumo deje resuelto el material de nieve y Boldo el agua calma: Roble y Maitén
@@ -151,19 +151,44 @@ Las nuevas son PNG, así que el `plano_<casa>.py` abre la imagen directo en vez 
 
 ## Lo que falta por familia
 
-### Campo — para **Coihue**
+### Campo — para **Coihue** — escena armada, a la espera del visto bueno de las fotos
 
-**Ya está:** `casa_lingue_3d.py` resuelto, `assets/cielo/DaySkyHDRI065A_2K_HDR.exr`,
-`assets/campo/pastos_botaniq.blend`, `vegetacion.py` (árboles con Sapling Tree Gen).
+**Hecho:**
+- ✅ **El STL**, de `stl/Casa Coihue + ventana.stl` con `tools/extraer_coihue_stl.py` →
+  `assets/coihue/casa.blend` (1,05 M de caras). Vino limpio: 0 restos y origen casi en su
+  sitio (esquina en x 0, y 0,03, z −0,35).
+- ✅ **Cotas que el STL no dice**, medidas al convertirlo: piso terminado en z = 0,55 (169 m2
+  de losa), frente vidriado en y = 3,13, fondo del cuerpo en y = 11,50, porche hasta 13,76.
+  Techo a dos aguas **asimétrico con la cumbrera corriendo en Y** —cae a lo ancho, no a lo
+  largo—: cumbrera en x = 7,03 a z = 5,07, faldones de 16,2° y 9,6°. El "16°" de
+  `ENGANCHES.md` es el faldón corto.
+- ✅ **Las zonas de la planta medidas de la lámina**, no supuestas: `assets/coihue/planta_sin_cotas.png`
+  a 64,5 px/m, con los muros detectados por su relleno gris. Es la corrección que dejó
+  pendiente Boldo. Son dos bandas **a lo largo**: al frente dormitorio 1 / living / comedor /
+  cocina / dormitorio 2, y al fondo W.Cl., baño 1, escritorio, lavadero, chiflonera y baño de
+  visitas, con dormitorio 3 y baño 2 en el ala derecha.
+- ✅ **Modelo de trigo**, por procedimiento (no hizo falta buscar CC0): caña de tres tramos,
+  espiga de diez granos pareados, **barbas** y una hoja arqueada, 19 triángulos por caña. Las
+  barbas son lo que hace que se lea trigo a contraluz.
+- ✅ **Viento**, con ruido 4D que además se desplaza en el sentido del viento: las rachas
+  cruzan el campo en vez de temblar en el sitio.
+- ✅ **HDRI de campo con sol bajo**: `tools/get_assets_hdri.sh campo` baja cinco, medidos con
+  `tools/medir_sol_hdri.py`. Elegido `lonely_road_afternoon` (U = 0,6001, elevación 9,1°).
+- ✅ **El corte sólo para los rayos de cámara** (la revisión 2 de `CLAUDE.md`), escrito desde
+  la receta: **`casa_roble_3d.py` no existe en el repositorio ni en el historial de git**, así
+  que no había de dónde heredarlo. Coihue es la primera casa que lo tiene.
+- ✅ **Puertas cerradas sobre su bisagra** (revisión 1): la auditoría encontró hojas abiertas
+  90°, entre ellas la del frente, parada en medio de la terraza. `cerrar_puertas()` cierra 12 y
+  deja 2 dudosas, que informa en vez de forzar.
 
 **Falta:**
-- 🟡 **Modelo de trigo.** Es el pedido explícito ("que se note el trigo") y no lo tenemos. Hay
-  que conseguir espigas maduras CC0 o generarlas por procedimiento. Los pastos Botaniq que hay
-  son pasto, no trigal: no sirven como protagonista.
-- 🟡 **Viento.** No hay animación de vegetación en ningún script. Un trigal quieto se ve muerto,
-  así que hay que resolver el movimiento (desplazamiento con ruido 4D animado sobre las
-  instancias, que es lo más barato de renderizar).
-- Todo lo del bloque común (STL, cotas, planta).
+- 🟠 **El visto bueno del usuario sobre las fotos** (`output/coihue_propuesta/`). Hasta que no
+  esté, no se renderiza video: `RECETA.md` §0.
+- 🟡 `tools/plano_coihue.py` para la sección 4. La lámina ya está bajada; las constantes salen
+  de `tools/calibrar_planta.py` sobre el **último cuadro de s3**, así que no se puede calibrar
+  antes de tener la cenital. Coihue es de un piso, así que la lámina lleva una sola planta.
+- 🟢 `tools/fotos_coihue.sh` y `tools/render_coihue.sh` ya escritos. No hay sección `s3p`: la
+  pausa por piso de `RECETA.md` §1 es para casas de más de un piso.
 
 ### Playa — para **Mañío** y **Ciprés**
 
@@ -306,5 +331,5 @@ trabajo acordado:
 | 5 | **Mañío** | Contexto urbano y vegetación ornamental |
 | 6 | **Roble** | Hereda la nieve de Peumo; falta contexto de montaña |
 | 7 | **Maitén** | Reescribir la orilla rocosa y la espuma contra la piedra |
-| 8 | **Coihue** | Conseguir trigo y resolver viento |
+| 8 | **Coihue** | Trigo y viento resueltos; esperando el visto bueno de las fotos |
 | 9 | **Ciprés** | 🔴 **Falta el STL**; lo demás es solo parametrizar Huingán |
