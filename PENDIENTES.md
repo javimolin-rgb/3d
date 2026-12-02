@@ -204,6 +204,27 @@ Las nuevas son PNG, así que el `plano_<casa>.py` abre la imagen directo en vez 
   borde de la era, que es lo que hace que la casa se vea posada y no plantada en un redondel
   pelado.
 
+**Tercera vuelta** (pedido: que el fondo sea campo y que la casa no se vea en medio de la nada):
+
+- ✅ **El fondo es campo, no cordillera.** El cordón del horizonte bajó de ~1.500 m a ~200 m: a
+  4 km eso son 3° de pantalla, o sea una línea de lomas de secano, contra los 20° de pared
+  alpina que había antes. `cerros_mat` dejó de pintarse por altura (potrero/bosque/roca/nieve,
+  que leía como montaña) y ahora lleva el mismo mosaico de potreros del valle, más apagado y
+  con manchones de arboleda. Y la malla del parcelado llega a **2 km** en vez de 700 m, porque
+  con el mosaico acabándose tan cerca el resto se veía como descampado.
+- ✅ **La casa está en un predio, no suelta en el potrero.** Lo que la saca de "en medio de la
+  nada" no es más paisaje, es la huella de que ahí se vive: cerco del predio con **portón** de
+  tranquera, **entrada de ripio** del portón al porche con su explanada de estacionamiento,
+  **huerta** de cuatro hileras de frutales sobre suelo despejado, dos **árboles de sombra**
+  junto a la casa, **estanque de agua** sobre su torre y la **leña apilada**.
+- ✅ **El valle habitado**: dos predios vecinos a media distancia (casa, galpones, arboleda y su
+  propia cortina de álamos), que es lo que convierte el horizonte en un valle trabajado.
+- ✅ **Los álamos dejaron de parecer espárragos**: la copa arrancaba al 20 % de la altura con
+  190 hojas y la hilera se leía como una peineta. Ahora son 460 hojas desde el 13 %.
+- ⚠️ El cerco del predio se corrió a 60-77 m del centro: con el predio chico cruzaba entre la
+  cámara y la casa y dejaba un poste suelto en primer plano. Cualquier cosa que se agregue
+  tiene que quedar **fuera de los 42 m** donde orbita el dron.
+
 **Falta:**
 - 🟠 **El visto bueno del usuario sobre las fotos** (`output/coihue_propuesta/`). Hasta que no
   esté, no se renderiza video: `RECETA.md` §0.
