@@ -6,6 +6,11 @@ muy larga**: 19,81 m de frente por 13,76 de fondo, la más ancha de las nueve.
 
 El STL vino limpio (0 restos) y casi centrado: esquina en x = 0, y = 0, z = -0,34.
 
+El techo lleva material propio (`Co_Techo`) y no el mismo del revestimiento: en las fotos de
+Neorigen las dos cosas son oscuras pero la textura corre distinto —tabla vertical en el muro,
+junta alzada en el sentido de la pendiente en el techo—, y con un solo material las tablas del
+muro salían acostadas.
+
 Las zonas NO se suponen: salen de medir la lámina `assets/coihue/planta_sin_cotas.png`
 (64,5 px/m, muros detectados por su relleno gris). Es la corrección que dejó pendiente Casa Boldo,
 donde se supusieron tres franjas transversales y la planta real repartía los recintos a lo largo.
@@ -69,6 +74,7 @@ def mat(name, color, rough, metal=0.0, emit=0.0, sheen=0.0):
 # Paleta Neorigen, igual que Peumo (casa_coihue_3d.py reemplaza por nombre los que llevan textura).
 M = {
     "chapa": mat("Co_ChapaNegra", (0.018, 0.018, 0.02), 0.45, 0.3),
+    "techo": mat("Co_Techo", (0.020, 0.018, 0.017), 0.40, 0.4),
     "madera": mat("Co_MaderaFachada", (0.55, 0.4, 0.26), 0.6),
     "cielo": mat("Co_MaderaCielo", (0.55, 0.4, 0.26), 0.6),
     "deck": mat("Co_Deck", (0.4, 0.27, 0.16), 0.6),
@@ -129,7 +135,7 @@ def casco_cara(c, n, bvh, techo, piso):
         # en Y mandaba todo el techo a un mismo grupo y lo pintaba de cielo raso. El test de
         # rayos ya sabe qué cara mira al exterior, así que basta con eso: la que escapa hacia
         # arriba es la chapa, la de abajo es el cielo interior.
-        return "chapa" if ext and o.z > 0 else "cielo"
+        return "techo" if ext and o.z > 0 else "cielo"
     if abs(n.z) > 0.9:                                       # caras horizontales
         if c.z < piso + 0.15:
             if o.z < 0:

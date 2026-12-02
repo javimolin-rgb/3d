@@ -204,6 +204,12 @@ tiene que ser sólo de shader, y lo que cuesta son rebotes de transparencia.
   sobre el agua son ~29 cuadros/hora; acercándose baja a 21 (entra más bosque y más reflejo); en
   la cenital sube a 38, porque desde arriba casi no entra bosque. s1 tardó 9,5 h, s2 8 h, s3 7 h
   y s5 6 h, en cuatro núcleos.
+- **Nivel especular**: el Principled viene con `Specular IOR Level` en 0,5 y sobre superficies
+  oscuras o mates se come el color base. El síntoma es que **cambiar el albedo no cambia el
+  render** y todo se ve lavado. Afecta igual a la casa (revestimiento oscuro) y al paisaje
+  (tierra, cultivo, cerros). Bajarlo a 0,06–0,20 con `mate()` de `casa_coihue_3d.py`. El sheen
+  es peor: crece con el ángulo rasante, y un suelo hasta el horizonte es siempre rasante, así
+  que en planos de suelo va en 0. Detalle y cómo medirlo en `RECETA.md` §3.
 - Casa Coihue (campo con trigo): `casa_coihue_3d.py` (casa desde el STL con
   `tools/extraer_coihue_stl.py`; HDRI de campo con sol bajo con `tools/get_assets_hdri.sh campo`,
   elegido `lonely_road_afternoon`). El trigo es **por procedimiento**, no descargado: espigas con

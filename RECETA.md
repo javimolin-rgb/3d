@@ -182,6 +182,37 @@ Resultado: los senderos se leen porque la vegetación los deja libres, no porque
 Casas vecinas, camino de tierra, arboledas y cerros con bosque. Sin eso la casa flota. Todo
 pasado por la misma bruma.
 
+### El nivel especular: lo que más engaña al afinar un material
+
+El Principled de Blender viene con **`Specular IOR Level` en 0,5**, y sobre una superficie
+**oscura o mate** ese lóbulo se come al color base. Pasa desapercibido porque el síntoma no
+parece de material: la superficie se ve *lavada*, y uno culpa a la bruma, a la exposición o al
+HDRI.
+
+Cómo se reconoce: **cambiar el albedo no cambia el render**. En Casa Coihue el revestimiento
+carbón (albedo 2 %) medía sRGB (111, 102, 88) —crema— y bajarle el color a la mitad lo dejaba
+en (107, 99, 86). Lo que se veía no era el color, era el reflejo. Con rugosidad 0,86 y
+especular 0,10 cayó a (42, 34, 27), que es el carbón medido en las fotos del cliente.
+
+Lo mismo valía para el paisaje: el trigal lejano, los potreros y los cerros tenían el especular
+por defecto y por eso el fondo entero se veía lavado y plano, como si el paisaje se cortara. Un
+trigal, un potrero y un cerro no son superficies brillantes.
+
+La regla práctica: a todo lo que sea tierra, pasto, cultivo, roca o madera teñida oscura hay que
+bajarle el especular a 0,06–0,20. En `casa_coihue_3d.py` está la función `mate()`, que lo hace
+sobre un material ya armado.
+
+Y el **sheen** tiene la misma trampa, peor: crece con el ángulo rasante, y el suelo visto hasta
+el horizonte es siempre rasante. Un sheen de 0,10 puesto para imitar el brillo de un trigal
+terminaba mandando por encima del color base y dejaba un velo pálido parejo. En un plano de
+suelo, sheen 0.
+
+**Cómo medirlo, que es lo único que sirve:** renderizar un cuadro con cada material pintado de
+un color plano distinto (emisión, `view_transform = "Standard"`, sin compositor), y usar esa
+imagen como **máscara** para medir el cuadro de verdad. Así se sabe qué objeto ocupa cada píxel
+y cuánto mide, en vez de discutir a ojo. En Coihue, mirando a ojo se diagnosticó mal dos veces
+—primero la bruma, después la malla del fondo— y la máscara lo resolvió en un render.
+
 ### Materiales procedurales
 
 Nada de texturas planas: `boards_mat` (tablas con veta y bump), `ribbed_metal` (techo nervado por

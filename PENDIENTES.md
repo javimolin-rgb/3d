@@ -181,6 +181,29 @@ Las nuevas son PNG, así que el `plano_<casa>.py` abre la imagen directo en vez 
   90°, entre ellas la del frente, parada en medio de la terraza. `cerrar_puertas()` cierra 12 y
   deja 2 dudosas, que informa en vez de forzar.
 
+**Segunda vuelta sobre las fotos** (pedido del usuario: colores oficiales y terminar el fondo):
+
+- ✅ **Paleta muestreada de las fotos del propio Neorigen** (neorigen.cl/modelo-coihue y la
+  portada), no inventada: revestimiento de **tabla vertical teñida casi negra** —medida sRGB
+  (40, 34, 34)— con la cara vidriada, el frontón y los cielos en **madera clara**, deck en
+  madera miel, perfilería negra, y el **interior forrado en la misma madera clara** (antes era
+  un beige rosado, y como se ve por todo el ventanal era lo que más desentonaba). El techo pasó
+  a material propio (`Co_Techo`), porque en las fotos la textura corre distinto que en el muro.
+- ✅ **El hallazgo que destrabó todo**: el `Specular IOR Level` por defecto (0,5) se come el
+  color de las superficies oscuras y mates. El revestimiento carbón medía (111, 102, 88) y
+  bajarle el albedo a la mitad no lo movía. Con especular 0,10 cae en (42, 34, 27). Lo mismo
+  pasaba con el suelo, los potreros y los cerros: por eso el fondo se veía lavado. Está en
+  `RECETA.md` §3 porque vale para todas las casas.
+- ✅ **El fondo ya no se corta**: tres mallas de terreno (±100 m a 1 m, ±700 m a 7 m y ±7 km a
+  90 m, cada una con un hueco del tamaño de la de adentro), relieve lejano que **se abre hacia
+  el sol** —se levantó la cordillera en la dirección del sol y a 9° de elevación le tapó la luz,
+  dejando la escena en sombra—, potreros como mosaico de celdas Voronoi con sus cercos, y
+  cordillera con tres octavas de perfil.
+- ✅ **Contexto**: hileras de álamos en los deslindes hasta el horizonte (la firma del valle
+  central), tendido eléctrico siguiendo el camino, galpones vecinos, fardos y el pastizal del
+  borde de la era, que es lo que hace que la casa se vea posada y no plantada en un redondel
+  pelado.
+
 **Falta:**
 - 🟠 **El visto bueno del usuario sobre las fotos** (`output/coihue_propuesta/`). Hasta que no
   esté, no se renderiza video: `RECETA.md` §0.
