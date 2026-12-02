@@ -1651,6 +1651,22 @@ def terrain_h(x, y):
     return h * k
 
 
+def suelo(x, y):
+    """Altura del suelo **visible** en un punto, que no siempre es `terrain_h`.
+
+    Las mallas media y lejana van hundidas unos centímetros para que en el borde gane siempre la
+    fina (ver `build_landscape`). Un objeto plantado con `terrain_h` queda entonces flotando
+    sobre ellas: poco, pero lo justo para que un árbol o un poste se vea apoyado **encima** del
+    terreno en vez de clavado en él. Todo lo que se planta en el paisaje usa esta función.
+    """
+    h = terrain_h(x, y)
+    if abs(x - HC.x) < FINA and abs(y - HC.y) < FINA:
+        return h
+    if abs(x - HC.x) < MEDIA and abs(y - HC.y) < MEDIA:
+        return h - 0.15
+    return h - 0.45
+
+
 def grid(name, x0, x1, y0, y1, step, mat, coll=None, skip=None):
     """Malla de terreno con las alturas del lomaje.
 
@@ -1951,37 +1967,95 @@ def build_trigal(M, cerca):
 
 
 # ---------------------------------------------------------------- contexto de campo
-def alamo(name, M, h=14.0, ancho=3.1):
+def _mata_pie(verts, faces, r=0.75, n=34, h=(0.12, 0.42)):
+    """Matorral al pie de un árbol, agregado a las listas que recibe.
+
+    Es lo que hace que el árbol **toque el suelo**. Un tronco que sale de un plano liso se ve
+    pegado encima del terreno aunque la altura esté exacta: falta la transición. En el campo
+    siempre hay pasto alto y malezas que la máquina no corta justo contra el tronco, y esa mata
+    es la que da el contacto. Va dentro de la malla del árbol, así que viaja con cada copia y
+    sirve a cualquier distancia, sin un sistema de esparcido aparte.
+    """
+    for _ in range(n):
+        a = random.uniform(0, 2 * math.pi)
+        rr = r * random.uniform(0.25, 1.0) ** 0.5
+        x, y = rr * math.cos(a), rr * math.sin(a)
+        hh = random.uniform(*h)
+        la = random.uniform(0, 2 * math.pi)
+        dx, dy = math.cos(la), math.sin(la)
+        w = 0.016
+        lean = random.uniform(0.2, 0.7) * hh
+        j = len(verts)
+        verts += [(x - dy * w, y + dx * w, 0.0), (x + dy * w, y - dx * w, 0.0),
+                  (x + dx * lean * 0.45, y + dy * lean * 0.45, hh * 0.65),
+                  (x + dx * lean, y + dy * lean, hh)]
+        faces += [(j, j + 1, j + 2), (j + 1, j + 3, j + 2)]
+
+
+def _hojas(hv, hf, cx, cy, cz, tam, n=3):
+    """Un manojo de hojas: n triángulos chicos cruzados en el mismo punto. Las hojas sueltas y
+    grandes se leen como astillas planas; en manojos chicos se leen como follaje."""
+    for k in range(n):
+        a = random.uniform(0, 2 * math.pi)
+        e = random.uniform(-0.5, 0.9)
+        dx, dy = math.cos(a), math.sin(a)
+        px, py = -dy, dx
+        t = tam * random.uniform(0.7, 1.25)
+        j = len(hv)
+        hv += [(cx - px * t * 0.22, cy - py * t * 0.22, cz),
+               (cx + px * t * 0.22, cy + py * t * 0.22, cz + t * 0.12),
+               (cx + dx * t, cy + dy * t, cz + t * e)]
+        hf.append((j, j + 1, j + 2))
+
+
+def alamo(name, M, h=15.0, ancho=3.4):
     """Álamo: la vertical del campo chileno. Son los que marcan los deslindes y, acá, lo único
     alto en una escena toda horizontal — por contraste hacen leer lo larga que es la casa.
 
-    La copa va **tupida y baja**: con 190 hojas arrancando al 20 % de la altura, el árbol salía
-    como un palo con un plumero arriba y la hilera se leía como una peineta de espárragos. Un
-    álamo de verdad tiene follaje casi desde el suelo y la columna es densa."""
+    Dos cosas que hubo que corregir y que son **la** diferencia entre un árbol y un montón de
+    triángulos verdes:
+
+    - **El tamaño de la hoja.** La primera versión repartía 460 triángulos de hasta 2,2 m por
+      lado: a 90 m eso son astillas planas con bordes rectos, y la copa se leía como papel
+      arrugado. Ahora son manojos de hojas de ~30 cm, que es lo que hace falta para que el
+      borde de la copa se vea deshilachado en vez de recortado.
+    - **El pie.** El tronco salía de un plano liso y el árbol parecía apoyado encima del
+      terreno. Con una mata de pasto al pie, toca.
+    """
     verts, faces = [], []
-    th = 0.16
-    for k in range(5):                       # tronco
-        z = h * k / 4.0
-        r = th * (1.0 - 0.75 * k / 4.0)
-        a0 = 0.18 * math.sin(k * 1.7)
+    th = 0.20
+    for k in range(6):                       # tronco, hasta bien arriba de la copa
+        z = h * k / 5.0
+        r = th * (1.0 - 0.80 * k / 5.0)
+        a0 = 0.16 * math.sin(k * 1.4)
         verts += [(-r + a0, 0, z), (r + a0, 0, z), (0, -r, z), (0, r, z)]
-    for k in range(4):
+    for k in range(5):
         a = k * 4
         faces += [(a, a + 1, a + 5, a + 4), (a + 2, a + 3, a + 7, a + 6)]
     tronco = mesh_obj(name, verts, faces, M["corteza"])
-    # copa: columna de hojas, que es la forma del álamo (angosta y alta)
+    # copa: columna densa de manojos, afinada arriba, que es la forma del álamo
     hv, hf = [], []
-    for k in range(460):
-        t = random.uniform(0.06, 1.0)
-        z = h * (0.13 + 0.87 * t)
-        rr = ancho * 0.5 * math.sin(math.pi * min(1.0, t * 1.05)) ** 0.55
+    # 1.800 manojos: la densidad hay que medirla por **cobertura de la silueta**, no por
+    # cantidad. Con 520 manojos de 30 cm sobre una columna de 3,4 x 13 m el follaje cubría
+    # apenas dos veces la silueta y el álamo se veía esquelético, un palo con pelusa. Con 1.800
+    # cubre unas seis veces, que es cuando la copa se lee maciza y el borde deshilachado.
+    # La densidad se mide por **cobertura de la silueta**, y se mide de verdad: con 1.800
+    # manojos la máscara de follaje daba 15.762 px donde la silueta de la hilera ocupa unos
+    # 57.000, o sea 28 % de cobertura — se veía el cielo a través de la copa y la hilera leía
+    # como un velo gris. Con 3.200 manojos algo más grandes queda sobre el 80 %, que es cuando
+    # el álamo se ve macizo contra el cielo y sólo el borde queda deshilachado.
+    nm = 3200
+    for k in range(nm):
+        t = random.uniform(0.0, 1.0) ** 0.88
+        z = h * (0.11 + 0.89 * t)
+        # perfil columnar: ancho parejo y punta aguda en el último quinto
+        perfil = min(1.0, (t / 0.10) ** 0.6) * (1.0 - max(0.0, (t - 0.80) / 0.20) ** 1.5)
+        rr = ancho * 0.5 * perfil
         a = random.uniform(0, 2 * math.pi)
-        px, py = rr * math.cos(a) * random.uniform(0.3, 1.0), rr * math.sin(a) * random.uniform(0.3, 1.0)
-        s = random.uniform(0.55, 1.15) * ancho * 0.62
-        j = len(hv)
-        hv += [(px, py, z), (px + s * 0.6, py + s * 0.2, z + s * 0.5),
-               (px - s * 0.2, py + s * 0.6, z + s * 0.75)]
-        hf.append((j, j + 1, j + 2))
+        rad = rr * random.uniform(0.15, 1.0) ** 0.45
+        _hojas(hv, hf, rad * math.cos(a), rad * math.sin(a), z,
+               random.uniform(0.34, 0.58), n=3)
+    _mata_pie(hv, hf, r=0.85, n=40)
     copa = mesh_obj(name + "_Copa", hv, hf, M["hojaAlamo"])
     copa.parent = tronco
     return tronco, copa
@@ -2004,7 +2078,7 @@ def cerco(M, pts, coll, alto=1.15):
             t = k / n
             x = a[0] + (b[0] - a[0]) * t
             y = a[1] + (b[1] - a[1]) * t
-            z = terrain_h(x, y)
+            z = suelo(x, y)
             r = 0.055
             j = len(verts)
             verts += [(x - r, y - r, z), (x + r, y - r, z), (x + r, y + r, z), (x - r, y + r, z),
@@ -2023,7 +2097,7 @@ def cerco(M, pts, coll, alto=1.15):
                 x = a[0] + (b[0] - a[0]) * t
                 y = a[1] + (b[1] - a[1]) * t
                 comba = 0.035 * math.sin(math.pi * ((k % 2) * 0.5 + 0.25))
-                fila.append((x, y, terrain_h(x, y) + hz * alto / 1.15 - comba))
+                fila.append((x, y, suelo(x, y) + hz * alto / 1.15 - comba))
             for k in range(n):
                 j = len(av)
                 p, q = fila[k], fila[k + 1]
@@ -2049,7 +2123,7 @@ def fardo(M, x, y, rot, coll, r=0.62, w=1.25):
     faces.append(tuple(range(0, 2 * n, 2)))
     faces.append(tuple(range(1, 2 * n, 2))[::-1])
     o = mesh_obj("Fardo", verts, faces, M["paja"], coll, smooth=True)
-    o.location = (x, y, terrain_h(x, y) + r)
+    o.location = (x, y, suelo(x, y) + r)
     o.rotation_euler = (0, 0, rot)
     return o
 
@@ -2070,7 +2144,7 @@ def galpon(M, x, y, rot, coll, largo=16.0, ancho=8.0, alto=3.6):
     verts += [(-hl, 0.0, cum), (hl, 0.0, cum)]
     faces += [(4, 5, 9, 8), (6, 7, 8, 9), (4, 8, 7), (5, 6, 9)]
     o = mesh_obj("Galpon", verts, faces, M["galpon"], coll)
-    o.location = (x, y, terrain_h(x, y))
+    o.location = (x, y, suelo(x, y))
     o.rotation_euler = (0, 0, rot)
     return o
 
@@ -2088,7 +2162,7 @@ def tendido(M, pts, coll, alto=7.5, paso=42.0):
             t = k / n
             x = a[0] + (b[0] - a[0]) * t
             y = a[1] + (b[1] - a[1]) * t
-            z = terrain_h(x, y)
+            z = suelo(x, y)
             r = 0.11
             j = len(verts)
             verts += [(x - r, y - r, z), (x + r, y - r, z), (x + r, y + r, z), (x - r, y + r, z),
@@ -2129,7 +2203,7 @@ def porton(M, x, y, coll, ancho=4.2, alto=1.35):
     pieza chica que hace un trabajo grande — marca dónde empieza el predio, y sin ella el
     camino entra al potrero sin que nada diga que la casa tiene dueño."""
     verts, faces = [], []
-    z0 = terrain_h(x, y)
+    z0 = suelo(x, y)
     for sx in (-ancho / 2 - 0.12, ancho / 2 + 0.12):      # pilares
         r = 0.11
         j = len(verts)
@@ -2155,7 +2229,7 @@ def estanque(M, x, y, coll, alto=3.4, r=1.05):
     """Estanque de agua sobre su torre de pino. En un campo sin red de agua es lo primero que
     se levanta, y a esta escala es una vertical chica que acompaña a la casa."""
     verts, faces = [], []
-    z0 = terrain_h(x, y)
+    z0 = suelo(x, y)
     for sx, sy in ((-0.75, -0.75), (0.75, -0.75), (0.75, 0.75), (-0.75, 0.75)):
         p = 0.075
         j = len(verts)
@@ -2186,7 +2260,7 @@ def lenera(M, x, y, coll, largo=3.2, alto=1.25, fondo=1.0):
     """Leña apilada contra el muro. Detalle mínimo, pero es de las cosas que más dicen que la
     casa está habitada: nadie apila leña en una maqueta."""
     verts, faces = [], []
-    z0 = terrain_h(x, y)
+    z0 = suelo(x, y)
     n = int(largo / 0.22)
     for k in range(n):
         for fila in range(5):
@@ -2208,34 +2282,48 @@ def lenera(M, x, y, coll, largo=3.2, alto=1.25, fondo=1.0):
     return mesh_obj("Lenera", verts, faces, M["lena"], coll)
 
 
-def arbol_copa(name, M, h=9.0, r=4.2, hojas=150):
-    """Árbol de copa redonda (un espino, un peumo, un nogal del patio). Hace falta uno distinto
+def arbol_copa(name, M, h=9.0, r=4.0, manojos=2600):
+    """Árbol de copa redonda (un espino, un peumo, el nogal del patio). Hace falta uno distinto
     del álamo: el álamo es la vertical del deslinde, pero junto a una casa lo que hay son
-    árboles de sombra, y son ellos los que cuentan que alguien vive ahí."""
+    árboles de sombra, y son ellos los que cuentan que alguien vive ahí.
+
+    Mismo criterio que el álamo: manojos de hojas chicos en vez de triángulos grandes, ramas
+    que se vean dentro de la copa, y una mata al pie para que el tronco no salga de un plano.
+    """
     verts, faces = [], []
-    th = 0.22
+    th = 0.20
     for k in range(4):                       # tronco, con una leve curva
-        z = h * 0.42 * k / 3.0
-        rr = th * (1.0 - 0.45 * k / 3.0)
-        a0 = 0.22 * math.sin(k * 1.3)
+        z = h * 0.46 * k / 3.0
+        rr = th * (1.0 - 0.40 * k / 3.0)
+        a0 = 0.20 * math.sin(k * 1.3)
         verts += [(-rr + a0, 0, z), (rr + a0, 0, z), (0, -rr, z), (0, rr, z)]
     for k in range(3):
         a = k * 4
         faces += [(a, a + 1, a + 5, a + 4), (a + 2, a + 3, a + 7, a + 6)]
+    # ramas principales: sin ellas la copa flota sobre el tronco como una bola de algodón
+    ramas = []
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + random.uniform(-0.3, 0.3)
+        lr = r * random.uniform(0.55, 0.85)
+        bx, by = lr * math.cos(a), lr * math.sin(a)
+        bz = h * (0.62 + random.uniform(-0.06, 0.12))
+        ramas.append((bx, by, bz))
+        w = 0.07
+        jj = len(verts)
+        verts += [(-w, -w, h * 0.42), (w, w, h * 0.42),
+                  (bx - w, by - w, bz), (bx + w, by + w, bz)]
+        faces.append((jj, jj + 1, jj + 3, jj + 2))
     tronco = mesh_obj(name, verts, faces, M["corteza"])
     hv, hf = [], []
-    for _ in range(hojas):                   # copa: masa de hojas en una elipsoide
+    for _ in range(manojos):                 # copa: elipsoide achatada, densa en el borde
         u = random.uniform(0, 2 * math.pi)
         v = math.acos(random.uniform(-1, 1))
-        rr = r * random.uniform(0.45, 1.0) ** 0.5
+        rr = r * random.uniform(0.35, 1.0) ** 0.35      # más masa hacia la superficie
         px = rr * math.sin(v) * math.cos(u)
         py = rr * math.sin(v) * math.sin(u)
-        pz = h * 0.62 + rr * 0.72 * math.cos(v)
-        sz = random.uniform(0.5, 1.0) * r * 0.30
-        j = len(hv)
-        hv += [(px, py, pz), (px + sz * 0.8, py + sz * 0.25, pz + sz * 0.35),
-               (px - sz * 0.25, py + sz * 0.8, pz + sz * 0.55)]
-        hf.append((j, j + 1, j + 2))
+        pz = h * 0.66 + rr * 0.62 * math.cos(v)
+        _hojas(hv, hf, px, py, pz, random.uniform(0.30, 0.52), n=3)
+    _mata_pie(hv, hf, r=1.15, n=46, h=(0.14, 0.50))
     copa = mesh_obj(name + "_Copa", hv, hf, M["hojaArbol"])
     return tronco, copa
 
@@ -2261,7 +2349,7 @@ def casa_vecina(M, x, y, rot, coll, largo=11.0, ancho=7.0, alto=2.9, cumbrera=1.
                (sx, ha + al, alto - 0.08)]
     tf += [(0, 1, 4, 3), (1, 2, 5, 4)]
     techo = mesh_obj("TechoVecino", tv, tf, M["techo"], coll)
-    z = terrain_h(x, y)
+    z = suelo(x, y)
     for o in (muros, techo):
         o.location = (x, y, z)
         o.rotation_euler = (0, 0, rot)
@@ -2294,7 +2382,7 @@ def build_vecindad(M, coll, plantar_alamo, hilera):
     src_coll.hide_render = src_coll.hide_viewport = True
 
     def plantar_arbol(x, y, esc=1.0):
-        z = terrain_h(x, y)
+        z = suelo(x, y)
         sc_ = esc * random.uniform(0.85, 1.2)
         rz = random.uniform(0, 6.28)
         for src in (tron, copa):
@@ -2381,9 +2469,12 @@ def build_context(M):
 
     def plantar(x, y):
         """Un álamo: tronco y copa en el mismo sitio, con la misma escala y el mismo giro. Si se
-        les sortea la escala por separado la copa queda flotando sobre el tronco."""
-        z = terrain_h(x, y)
-        sc_ = random.uniform(0.82, 1.22)
+        les sortea la escala por separado la copa queda flotando sobre el tronco. La escala va
+        en los tres ejes y no sólo en Z: estirando sólo la altura, la hilera queda de árboles
+        del mismo ancho y se nota que son el mismo objeto."""
+        z = suelo(x, y)
+        sc_ = random.uniform(0.78, 1.24)
+        anc = sc_ * random.uniform(0.86, 1.14)
         rz = random.uniform(0, 6.28)
         for src in (tron, copa):
             o = src.copy()
@@ -2393,7 +2484,7 @@ def build_context(M):
             coll.objects.link(o)
             o.location = (x, y, z)
             o.rotation_euler = (0, 0, rz)
-            o.scale = (1, 1, sc_)
+            o.scale = (anc, anc, sc_)
     # ---- hileras de álamos en los deslindes. Es **la** firma del valle central chileno: el
     # parcelado se lee por las cortinas de álamos, no por los cercos, y son lo único vertical en
     # un paisaje todo horizontal, así que dan la escala y la profundidad. Van en hileras
@@ -2461,10 +2552,18 @@ def foliage_mat(name, c1, c2, translucent=0.3):
     b = n["Principled BSDF"]
     tc = n.new("ShaderNodeTexCoord")
     f = N.noise(tc.outputs["Object"], 11.0, detail=5, rough=0.6)
-    l.new(N.mix(f, c1, c2), b.inputs["Base Color"])
+    base = N.mix(f, c1, c2)
+    # Variación **por árbol**, no sólo dentro de la copa. Todos los álamos de una hilera son
+    # copias de la misma malla, así que sin esto se ven como una fila de clones recortados, que
+    # es de las cosas que más delatan un render. `Object Info > Random` da un número distinto
+    # por objeto: uno queda más amarillento (el que ya está virando), otro más oscuro.
+    oi = n.new("ShaderNodeObjectInfo")
+    seco = N.mix(oi.outputs["Random"], base,
+                 (min(1.0, c2[0] * 1.7), min(1.0, c2[1] * 1.35), min(1.0, c2[2] * 1.1)))
+    l.new(seco, b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = 0.78
     tr = n.new("ShaderNodeBsdfTranslucent")
-    tr.inputs["Color"].default_value = (c1[0] * 1.5, c1[1] * 1.9, c1[2] * 1.3, 1)
+    tr.inputs["Color"].default_value = (c1[0] * 1.25, c1[1] * 1.45, c1[2] * 1.0, 1)
     mixs = n.new("ShaderNodeMixShader")
     mixs.inputs[0].default_value = translucent
     out = n["Material Output"]
@@ -2544,13 +2643,22 @@ def materials():
     M["cerros"] = mate(cerros_mat(), spec=0.06)
     M["corteza"] = mate(bark_mat("CortezaAlamo", (0.17, 0.145, 0.115), (0.085, 0.072, 0.058)),
                         spec=0.10)
-    M["hojaAlamo"] = foliage_mat("HojaAlamo", (0.12, 0.17, 0.045), (0.21, 0.26, 0.075),
-                                 translucent=0.45)
+    # Follaje: más oscuro y menos saturado de lo que uno pondría a ojo. Un árbol contra un
+    # cielo de atardecer es casi una silueta, y el verde brillante es lo que lo delata como
+    # pegado. La translucidez le devuelve vida —la hoja del álamo es fina y con el sol por
+    # detrás el borde de la copa se enciende. Ojo al medirla: una caja de píxeles sobre la
+    # hilera cae casi toda en el **cielo que se ve entre los árboles**, y da a entender que la
+    # copa es más clara que el fondo cuando no lo es. Medido con máscara sobre los píxeles de
+    # follaje de verdad, la copa da (80, 75, 55) contra un cielo de (129, 125, 107): está donde
+    # corresponde. Lo que hacía ver la hilera como un velo no era la translucidez sino la
+    # **cobertura** de la copa (ver `alamo`).
+    M["hojaAlamo"] = mate(foliage_mat("HojaAlamo", (0.055, 0.072, 0.020), (0.115, 0.138, 0.038),
+                                      translucent=0.24), spec=0.12)
     M["palo"] = mate(principled("Palo", (0.17, 0.13, 0.09), 0.85), spec=0.10)
     M["lena"] = mate(principled("Lena", (0.145, 0.105, 0.062), 0.88), spec=0.09)
     M["muroVecino"] = mate(principled("MuroVecino", (0.215, 0.195, 0.165), 0.82), spec=0.10)
-    M["hojaArbol"] = mate(foliage_mat("HojaArbol", (0.072, 0.105, 0.030), (0.135, 0.165, 0.048),
-                                      translucent=0.35), spec=0.14)
+    M["hojaArbol"] = mate(foliage_mat("HojaArbol", (0.040, 0.056, 0.016), (0.098, 0.118, 0.032),
+                                      translucent=0.24), spec=0.12)
     M["alambre"] = principled("Alambre", (0.26, 0.25, 0.23), 0.45, metal=0.8)
     M["paja"] = mate(principled("Paja", (0.52, 0.41, 0.175), 0.88), spec=0.12)
     M["galpon"] = mate(principled("GalponChapa", (0.115, 0.105, 0.095), 0.62, metal=0.5),

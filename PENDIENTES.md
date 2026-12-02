@@ -225,6 +225,25 @@ Las nuevas son PNG, así que el `plano_<casa>.py` abre la imagen directo en vez 
   cámara y la casa y dejaba un poste suelto en primer plano. Cualquier cosa que se agregue
   tiene que quedar **fuera de los 42 m** donde orbita el dron.
 
+**Cuarta vuelta** (los árboles se veían falsos y flotando):
+
+- ✅ **Hojas en manojos chicos y copa densa.** El defecto era el tamaño: 460 triángulos de
+  hasta 2,2 m por álamo se leen como astillas planas. Ahora son 3.200 manojos de 30-58 cm. La
+  densidad se midió, no se adivinó: con 1.800 manojos la máscara de follaje daba 15.762 px
+  donde la hilera ocupa unos 57.000 (28 % de cobertura) y se veía el cielo a través de las
+  copas; con 3.200 sube a 27.000 y el árbol se lee macizo.
+- ✅ **Mata al pie, dentro de la malla del árbol.** Un tronco que sale de un plano liso se ve
+  apoyado encima del terreno aunque la altura esté exacta. Al ir en la propia malla viaja con
+  cada copia y sirve a cualquier distancia.
+- ✅ **Ramas** en el árbol de copa (sin ellas la copa flota sobre el tronco) y **variación por
+  objeto** en el color del follaje, porque una hilera de copias de la misma malla se lee como
+  clones recortados. La escala va en los tres ejes, no sólo en Z.
+- ✅ **`suelo(x, y)`**: las mallas media y lejana van hundidas 15 y 45 cm, así que todo lo que
+  se plantaba con `terrain_h` quedaba flotando sobre ellas. Ahora todo usa la altura del suelo
+  visible.
+- ✅ Follaje más oscuro y menos saturado: un árbol contra un cielo de atardecer es casi una
+  silueta, y el verde brillante es lo que lo delata como pegado.
+
 **Falta:**
 - 🟠 **El visto bueno del usuario sobre las fotos** (`output/coihue_propuesta/`). Hasta que no
   esté, no se renderiza video: `RECETA.md` §0.

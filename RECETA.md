@@ -213,6 +213,47 @@ imagen como **máscara** para medir el cuadro de verdad. Así se sabe qué objet
 y cuánto mide, en vez de discutir a ojo. En Coihue, mirando a ojo se diagnosticó mal dos veces
 —primero la bruma, después la malla del fondo— y la máscara lo resolvió en un render.
 
+### Árboles por procedimiento: lo poco que hay que hacer bien
+
+Un árbol de script se delata por tres cosas, y ninguna es "falta de detalle":
+
+1. **El tamaño de la hoja.** La trampa es repartir pocos triángulos grandes: salen astillas
+   planas con bordes rectos y la copa se lee como papel arrugado. En Coihue la primera versión
+   tenía 460 hojas de hasta 2,2 m en un álamo de 15 m. Lo que corresponde son **manojos** de
+   ~30 cm (tres triángulos cruzados en el mismo punto), y muchos.
+2. **La densidad se mide por cobertura de la silueta, y se mide de verdad.** El número no se
+   adivina: se renderiza el follaje como emisión plana, se cuentan los píxeles de la máscara y
+   se comparan con los que ocuparía la silueta llena. En Coihue, 1.800 manojos daban 15.762 px
+   donde la hilera ocupa unos 57.000 — 28 % de cobertura — y la fila se veía como un velo gris
+   porque se veía el cielo **a través** de las copas. Con 3.200 manojos algo más grandes sube
+   a 27.000 y el árbol se lee macizo. Con 520 era un esqueleto.
+3. **El pie.** Un tronco que sale de un plano liso se ve apoyado *encima* del terreno aunque la
+   altura esté exacta: falta la transición. Una mata de pasto de medio metro al pie lo resuelve,
+   y conviene meterla **dentro de la malla del árbol** para que viaje con cada copia y funcione
+   a cualquier distancia, sin un esparcido aparte.
+
+Dos detalles más que cuestan poco: **ramas** dentro de la copa (sin ellas la copa flota sobre el
+tronco como una bola de algodón) y **variación por objeto** con `Object Info > Random` en el
+color del follaje, porque una hilera de copias de la misma malla se lee como clones recortados.
+La escala también va en los tres ejes: estirando sólo Z, todos quedan del mismo ancho.
+
+Y ojo al medir un árbol a contraluz: una caja de píxeles sobre la copa cae casi toda en el
+**cielo que se ve entre las ramas**, y da a entender que el árbol es más claro que el fondo
+cuando no lo es. En Coihue esa medición mandó a bajar la translucidez de 0,32 a 0,13 sin que la
+imagen cambiara nada — el síntoma era de cobertura, no de material. Medido con máscara sobre
+los píxeles de follaje de verdad, la copa daba (80, 75, 55) contra un cielo de (129, 125, 107),
+que es justo donde tiene que estar. La translucidez igual importa, pero pasada de 0,5 la copa
+entera se vuelve traslúcida: 0,25 enciende el borde sin perder el cuerpo.
+
+### Cuidado con las mallas hundidas: los objetos quedan flotando
+
+Cuando el terreno se arma en varias mallas y las de afuera van hundidas unos centímetros para
+que en el borde gane la fina, **todo lo que se plante con la altura real del terreno queda
+flotando sobre ellas**. Es poco —15 cm— pero basta para que un árbol o un poste se vea apoyado
+encima en vez de clavado. En `casa_coihue_3d.py` lo resuelve `suelo(x, y)`, que devuelve la
+altura del suelo *visible* según qué malla cubre ese punto, y es la que usa todo lo que se
+planta.
+
 ### Materiales procedurales
 
 Nada de texturas planas: `boards_mat` (tablas con veta y bump), `ribbed_metal` (techo nervado por
