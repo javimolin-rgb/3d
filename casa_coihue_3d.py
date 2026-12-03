@@ -1404,6 +1404,62 @@ def cerco(M, pts, coll, alto=1.15):
     return postes
 
 
+def reja_madera(M, pts, coll, alto=1.30, tablas=4, paso=2.30, grueso=0.035):
+    """Reja de madera: pilares y tablas horizontales entre ellos.
+
+    Es distinta del `cerco()` de alambre, que sirve para el deslinde de un potrero de 100 m pero
+    a diez metros de la casa no dice nada: tres hebras finas casi no se ven. Una reja de tabla
+    sí se ve, da escala y, sobre todo, **cierra el predio**, que es lo que hace que la casa deje
+    de verse puesta en medio del campo. Va donde la cámara la alcanza: el jardín y el acceso.
+
+    Las tablas se montan con un poco de holgura entre sí y con la cara superior apenas volada,
+    como una reja armada en obra y no un objeto perfecto.
+    """
+    postes_v, postes_f = [], []
+    tab_v, tab_f = [], []
+    for a, b in zip(pts, pts[1:]):
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(1, int(round(d / paso)))
+        ux, uy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+        px, py = -uy, ux
+        for k in range(n + 1):
+            t = k / n
+            x = a[0] + (b[0] - a[0]) * t
+            y = a[1] + (b[1] - a[1]) * t
+            z = suelo(x, y)
+            r = 0.065
+            h = alto + random.uniform(-0.03, 0.03)
+            j = len(postes_v)
+            postes_v += [(x - r, y - r, z - 0.15), (x + r, y - r, z - 0.15),
+                         (x + r, y + r, z - 0.15), (x - r, y + r, z - 0.15),
+                         (x - r, y - r, z + h), (x + r, y - r, z + h),
+                         (x + r, y + r, z + h), (x - r, y + r, z + h)]
+            postes_f += [(j, j + 1, j + 5, j + 4), (j + 1, j + 2, j + 6, j + 5),
+                         (j + 2, j + 3, j + 7, j + 6), (j + 3, j, j + 4, j + 7),
+                         (j + 4, j + 5, j + 6, j + 7)]
+        # tablas, tramo por tramo entre pilares
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n
+            x0, y0 = a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0
+            x1, y1 = a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1
+            z0, z1 = suelo(x0, y0), suelo(x1, y1)
+            for i in range(tablas):
+                f = (i + 0.6) / tablas
+                hb = 0.11
+                zz0 = z0 + alto * f - hb / 2 + random.uniform(-0.012, 0.012)
+                zz1 = z1 + alto * f - hb / 2 + random.uniform(-0.012, 0.012)
+                j = len(tab_v)
+                for (xx, yy, zz) in ((x0, y0, zz0), (x1, y1, zz1)):
+                    tab_v += [(xx + px * grueso, yy + py * grueso, zz),
+                              (xx - px * grueso, yy - py * grueso, zz),
+                              (xx - px * grueso, yy - py * grueso, zz + hb),
+                              (xx + px * grueso, yy + py * grueso, zz + hb)]
+                tab_f += [(j, j + 1, j + 5, j + 4), (j + 1, j + 2, j + 6, j + 5),
+                          (j + 2, j + 3, j + 7, j + 6), (j + 3, j, j + 4, j + 7)]
+    mesh_obj("RejaPostes", postes_v, postes_f, M["maderaReja"], coll)
+    mesh_obj("RejaTablas", tab_v, tab_f, M["maderaReja"], coll)
+
+
 def fardo(M, x, y, rot, coll, r=0.62, w=1.25):
     """Fardo cilíndrico de paja. Después de la cosecha quedan tirados en el campo; acá van en la
     era y en el borde de la huella, y de paso dan escala."""
@@ -1710,15 +1766,26 @@ def build_vecindad(M, coll, plantar_alamo, hilera):
                           hy - hh / 2 + 3.0 + k * 3.7 + random.uniform(-0.3, 0.3), 0.52)
 
     # ---- el cerco del predio, con el portón sobre el camino de acceso
-    # El cerco va **afuera de los 42 m** donde orbita el dron y de los 27 m donde se plantan las
-    # cámaras fijas: con el predio chico, el cerco del frente cruzaba entre la cámara y la casa
-    # y dejaba un poste suelto en primer plano que se leía como un error.
+    # El cerco del predio va **afuera de los 42 m** donde orbita el dron y de los 27 m donde se
+    # plantan las cámaras fijas: con el predio chico, el cerco del frente cruzaba entre la cámara
+    # y la casa y dejaba un poste suelto en primer plano que se leía como un error. Ése sigue
+    # siendo de alambre, que es lo que se usa en un deslinde largo.
     cerco(M, [(HC.x - 62, HC.y - 56), (HC.x + 74, HC.y - 59)], coll)
     cerco(M, [(HC.x + 74, HC.y - 59), (HC.x + 77, HC.y + 60)], coll)
     cerco(M, [(HC.x + 77, HC.y + 60), (HC.x + 9, HC.y + 61)], coll)      # deja el portón
     cerco(M, [(HC.x + 0, HC.y + 61), (HC.x - 64, HC.y + 59)], coll)
     cerco(M, [(HC.x - 64, HC.y + 59), (HC.x - 62, HC.y - 56)], coll)
     porton(M, HC.x + 4.5, HC.y + 60.6, coll)
+    # ---- y la **reja de madera** del jardín, que es la que se ve de cerca. Cierra el patio por
+    # el frente y los dos costados, con el paso abierto frente al acceso y a la entrada de
+    # ripio. Va a 21-26 m del centro: fuera de la casa y de su deck, y por dentro de la órbita
+    # del dron, así que entra en cuadro en casi todas las tomas.
+    reja_madera(M, [(HC.x - 25.0, HC.y - 21.0), (HC.x + 25.0, HC.y - 21.6)], coll)
+    reja_madera(M, [(HC.x + 25.0, HC.y - 21.6), (HC.x + 26.5, HC.y + 2.0)], coll)
+    reja_madera(M, [(HC.x + 26.5, HC.y + 9.0), (HC.x + 27.0, HC.y + 24.0)], coll)
+    reja_madera(M, [(HC.x - 25.0, HC.y - 21.0), (HC.x - 26.0, HC.y + 24.0)], coll)
+    reja_madera(M, [(HC.x - 26.0, HC.y + 24.0), (HC.x - 2.0, HC.y + 24.6)], coll)
+    reja_madera(M, [(HC.x + 12.0, HC.y + 24.4), (HC.x + 27.0, HC.y + 24.0)], coll)
 
     # ---- estanque de agua sobre su torre y la leña apilada, pegados a la casa
     estanque(M, HC.x + 23.0, HC.y + 13.5, coll)
@@ -1739,6 +1806,160 @@ def build_vecindad(M, coll, plantar_alamo, hilera):
     for k in range(8):
         plantar_arbol(HC.x + 374 + random.uniform(-10, 10), HC.y - 146 + random.uniform(-10, 10),
                       random.uniform(0.9, 1.4))
+
+
+def forrar_vanos_ventanas(M):
+    """Forra de negro el canto del vano de **todas** las ventanas que dan al exterior.
+
+    El STL deja el hueco de cada ventana revestido con el material que toque por dentro
+    (Co_MuroInterior, Co_MaderaCielo, Co_PisoInterior, Co_MaderaClara), todos madera clara. Sobre
+    el revestimiento negro de los muros largos eso se ve como **un marco pálido** alrededor de
+    cada ventana, y en el testero deja el vidrio metido entre maderas del mismo tono que el
+    interior. Con el canto negro la ventana pasa a leerse como un hueco con profundidad: se ve el
+    espesor del muro, el vidrio queda retranqueado y la sombra del vano hace el resto.
+
+    No se repinta la malla del STL. Se probó y no sirve: `Coihue_Casco` tiene 1.772 caras para toda
+    la cáscara, o sea caras enormes, y cualquier criterio geométrico que agarre la jamba agarra
+    también el muro interior que llega hasta ella —medido, el "canto" daba hasta 1,3 m de
+    profundidad media, seis veces lo que mide el muro—. Pintar eso deja manchones negros adentro,
+    que se ven por el vidrio. Así que el canto se construye: una tira delgada por dentro del hueco
+    que tapa el revestimiento claro y deja el negro a la vista.
+
+    Qué es una ventana y qué no, que no se puede suponer: se agrupan las caras de vidrio en
+    componentes conexas, se queda con las que tienen aire libre de un lado (un rayo de 25 m que
+    no choca con nada) y de ésas con las que además tienen **muro alrededor del hueco**, medido
+    con rayos desde afuera justo por fuera del borde. Ese segundo filtro es el que descarta la
+    mesa de vidrio de la terraza, que también tiene cielo encima. El espesor del muro sale de
+    esos mismos rayos.
+
+    Portada de `casa_roble_3d.py` (rama `javieramolin/dreamy-gates-iqll9z`), donde se resolvió
+    primero. No tiene nada específico de aquella casa: encuentra las ventanas tirando rayos
+    contra los paños de vidrio del modelo, así que sirve igual para cualquier STL."""
+    ESP = 0.018          # cuánto entra el forro en el hueco: una tira fina, no una perfilería
+    FONDO = 0.015        # cuánto se mete por detrás del vidrio, para que no quede luz entre medio
+    SALE = 0.004         # cuánto asoma por fuera de la cara del muro
+    bpy.context.view_layer.update()
+    sc = bpy.context.scene
+    dep = bpy.context.evaluated_depsgraph_get()
+    vidrio = M["vidrio"]
+
+    # ------------------------------------------------- los paños, por componente conexa
+    panos = []
+    for o in list(sc.objects):
+        if o.type != "MESH" or not o.data.materials:
+            continue
+        esv = [m is vidrio for m in o.data.materials]
+        if not any(esv):
+            continue
+        mw = o.matrix_world
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.faces.ensure_lookup_table()
+        visto = set()
+        for f0 in bm.faces:
+            if f0.index in visto:
+                continue
+            if not esv[f0.material_index]:
+                visto.add(f0.index)
+                continue
+            pila, comp = [f0], []
+            visto.add(f0.index)
+            while pila:
+                f = pila.pop()
+                comp.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g.index not in visto and esv[g.material_index]:
+                            visto.add(g.index)
+                            pila.append(g)
+            grande = max(comp, key=lambda f: f.calc_area())
+            panos.append(((mw.to_3x3() @ grande.normal).normalized(),
+                          mw @ grande.calc_center_median(),
+                          [mw @ v.co for f in comp for v in f.verts]))
+        bm.free()
+
+    coll = bpy.data.collections.new("CantosVentanas")
+    sc.collection.children.link(coll)
+    piezas, n_vent = [], 0
+    for nrm, cen, pts in panos:
+        # 1. ¿de qué lado está el aire libre?
+        fuera = None
+        for cand in (nrm, -nrm):
+            if not sc.ray_cast(dep, cen + cand * 0.06, cand, distance=25.0)[0]:
+                fuera = cand
+                break
+        if fuera is None:
+            continue
+        # 2. sólo paños alineados con un eje: los oblicuos del modelo son muebles, no ventanas
+        ejes = [Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))]
+        w = max(ejes, key=lambda e: abs(e.dot(fuera)))
+        if abs(w.dot(fuera)) < 0.999:
+            continue
+        w = w if w.dot(fuera) > 0 else -w
+        u = Vector((0, 0, 1)) if abs(w.z) < 0.8 else Vector((1, 0, 0))
+        u = (u - w * u.dot(w)).normalized()
+        v = w.cross(u)
+        us = [(q - cen).dot(u) for q in pts]
+        vs = [(q - cen).dot(v) for q in pts]
+        u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
+        if (u1 - u0) < 0.25 or (v1 - v0) < 0.25:
+            continue
+        # 3. sólo paños **rectangulares**. Los dos del vértice del frontón son triángulos que
+        # siguen la pendiente del techo, y para ellos el rectángulo envolvente no es el vano: las
+        # tiras de arriba caen fuera del vidrio, donde no hay hueco sino losa de techo, y la
+        # atraviesan. En el render salía **un rectángulo dibujado sobre el faldón**, que es lo que
+        # hizo saltar la revisión ("unos tubos raros del techo"). Se mide con la envolvente
+        # convexa del paño proyectado: un rectángulo da 1,0 y un triángulo 0,5.
+        pq = sorted(set((round((q - cen).dot(u), 4), round((q - cen).dot(v), 4)) for q in pts))
+        if len(pq) >= 3:
+            def media(orden):            # media envolvente, por el método de la cadena monótona
+                h = []
+                for q in orden:
+                    while len(h) >= 2 and ((h[-1][0] - h[-2][0]) * (q[1] - h[-2][1])
+                                           - (h[-1][1] - h[-2][1]) * (q[0] - h[-2][0])) <= 0:
+                        h.pop()
+                    h.append(q)
+                return h
+            cad = media(pq)[:-1] + media(pq[::-1])[:-1]
+            area = abs(sum(cad[k][0] * cad[(k + 1) % len(cad)][1]
+                           - cad[(k + 1) % len(cad)][0] * cad[k][1]
+                           for k in range(len(cad)))) / 2
+            if area < 0.85 * (u1 - u0) * (v1 - v0):
+                continue
+        # 4. ¿hay muro alrededor del hueco? y de paso, cuánto mide de espesor
+        profs = []
+        for su, sv in ((u0 - 0.07, (v0 + v1) / 2), (u1 + 0.07, (v0 + v1) / 2),
+                       ((u0 + u1) / 2, v0 - 0.07), ((u0 + u1) / 2, v1 + 0.07),
+                       (u0 - 0.07, v0 + 0.25), (u1 + 0.07, v1 - 0.25)):
+            org = cen + u * su + v * sv + w * 1.5
+            hit, loc, _, _, _, _ = sc.ray_cast(dep, org, -w, distance=3.0)
+            if hit:
+                d = (loc - cen).dot(w)
+                if -0.02 < d < 0.30:        # fuera de ese rango el rayo se coló por otra parte
+                    profs.append(d)
+        if len(profs) < 3:
+            continue                        # sin muro alrededor: no es una ventana
+        profs.sort()
+        prof = min(0.12, max(0.0, profs[len(profs) // 2]))
+        n_vent += 1
+        # 5. las cuatro tiras del forro
+        d0, d1 = -FONDO, prof + SALE
+        for nombre, a0, a1, b0, b1 in (
+                ("Izq", u0 - 0.002, u0 + ESP, v0 - 0.02, v1 + 0.02),
+                ("Der", u1 - ESP, u1 + 0.002, v0 - 0.02, v1 + 0.02),
+                ("Inf", u0 - 0.002, u1 + 0.002, v0 - 0.002, v0 + ESP),
+                ("Sup", u0 - 0.002, u1 + 0.002, v1 - ESP, v1 + 0.002)):
+            qs = [cen + u * a + v * b + w * d
+                  for a in (a0, a1) for b in (b0, b1) for d in (d0, d1)]
+            piezas.append(box("Canto%s%d" % (nombre, n_vent),
+                              min(q.x for q in qs), max(q.x for q in qs),
+                              min(q.y for q in qs), max(q.y for q in qs),
+                              min(q.z for q in qs), max(q.z for q in qs), M["canto"]))
+    for o in piezas:
+        sc.collection.objects.unlink(o)
+        coll.objects.link(o)
+    print("cantos de ventana: %d ventanas forradas (%d tiras)" % (n_vent, len(piezas)))
+    return coll
 
 
 def build_context(M):
@@ -1948,6 +2169,7 @@ def materials():
     M["vidrio"] = glass_mat()
     M["hormigon"] = mate(principled("Hormigon", (0.30, 0.295, 0.282), 0.85), spec=0.12)
     M["negro"] = mate(principled("NegroMate", NEGRO, 0.45), spec=0.42, rough=0.34)
+    M["canto"] = mate(principled("CantoVano", (0.021, 0.021, 0.023), 0.55), spec=0.10)
     M["trigo"] = mate(trigo_mat("Trigo"), spec=0.20)
     M["trigoSeco"] = mate(trigo_mat("TrigoSeco", seco=0.55), spec=0.20)
     M["rastrojo"] = mate(rastrojo_mat(), spec=0.07)
@@ -1968,6 +2190,12 @@ def materials():
     M["hojaAlamo"] = mate(foliage_mat("HojaAlamo", (0.055, 0.072, 0.020), (0.115, 0.138, 0.038),
                                       translucent=0.24), spec=0.12)
     M["palo"] = mate(principled("Palo", (0.17, 0.13, 0.09), 0.85), spec=0.10)
+    # Madera de la reja: pino al natural, algo más gris que la fachada porque está a la
+    # intemperie y sin tratar. No va del color de la casa: una reja que calza exacto con el
+    # revestimiento se ve de catálogo.
+    M["maderaReja"] = mate(boards_mat("MaderaReja", (0.118, 0.082, 0.044),
+                                      (0.186, 0.136, 0.078), "X", 6.0, bump=0.4),
+                           spec=0.12, rough=0.84)
     M["lena"] = mate(principled("Lena", (0.145, 0.105, 0.062), 0.88), spec=0.09)
     M["muroVecino"] = mate(principled("MuroVecino", (0.215, 0.195, 0.165), 0.82), spec=0.10)
     M["hojaArbol"] = mate(foliage_mat("HojaArbol", (0.040, 0.056, 0.016), (0.098, 0.118, 0.032),
@@ -2812,6 +3040,10 @@ def main():
     casa = None if opts["sin_casa"] == "1" else load_house(M)
     if casa:
         cerrar_puertas(casa)            # CLAUDE.md revisión 1: las hojas vienen abiertas 90°
+        # Y el canto de cada vano forrado, que es lo que hace que la ventana se lea como
+        # ventana y no como un hueco: sin esto el revestimiento claro del interior asoma por
+        # el borde y deja un marco pálido alrededor de cada paño.
+        forrar_vanos_ventanas(M)
     cerca, media, lejos = build_landscape(M)
     build_trigal(M, cerca)
     build_context(M)

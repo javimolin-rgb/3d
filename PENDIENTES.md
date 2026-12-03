@@ -266,10 +266,20 @@ terraza. Hecho:
 - ✅ **Jardín**: anillo de césped corto alrededor de la casa (atributo `orilla` extendido con
   `jardin_d`), descontando el ripio de la entrada y la huella de la casa.
 - ✅ **Fuera el poste de luz**: se quitó la llamada a `tendido()`; la función queda escrita.
-- 🟡 **Terminaciones de ventanas y puertas**: se cambió la perfilería de negro absoluto mate a
-  gris grafito con brillo en el canto, que es lo que dibuja el marco contra el paño. Falta
-  confirmar con Maca si "terminaciones" se refiere a eso o a **forrar el canto de los vanos**
-  (`forrar_vanos_ventanas()` de `CLAUDE.md`), que es trabajo de geometría.
+- ✅ **Terminaciones de ventanas y puertas** (aclarado: "que tengan puertas y ventanas y no sólo
+  el hueco"). Se portó `forrar_vanos_ventanas()` de `casa_roble_3d.py`, que forra de oscuro el
+  canto del vano: sin eso el revestimiento claro del interior asoma por el borde y deja un marco
+  pálido, y con el canto forrado la ventana tiene profundidad. Forró **20 ventanas** sin tocar
+  una cota, porque las encuentra tirando rayos contra los paños de vidrio del modelo. Más la
+  perfilería en gris grafito con brillo en el canto.
+- ✅ **Reja de madera** del jardín (`reja_madera()`: pilares y tablas horizontales), por dentro
+  de la órbita del dron para que entre en cuadro. El `cerco()` de alambre se queda sólo para el
+  deslinde largo del predio: a diez metros de la casa tres hebras no se ven.
+
+**Dónde están las otras casas**: Roble, Mañío y Maitén **no están en `main`**, viven en ramas
+(`javieramolin/dreamy-gates-iqll9z`, `lucid-shannon-5y7bt1`, `zealous-carson-5l6osh`). Buscando
+sólo en `main` se dio por inexistente `casa_roble_3d.py` y se reescribió desde la receta algo que
+ya estaba resuelto. Antes de dar por perdida una casa: `git fetch --all && git branch -a`.
 
 **Un defecto del archivo que apareció revisando esto**: nueve funciones estaban **definidas tres
 veces** (por reemplazos de texto sin límite al editar el script). Python usa la última, así que

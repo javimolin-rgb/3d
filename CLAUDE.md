@@ -81,13 +81,19 @@ para los rayos de cámara** (`Light Path > Is Camera Ray`). Si no, lo que queda 
 deja de existir también para el sol: el techo no proyecta sombra, pero los vidrios sí, y quedan
 **los marcos de las ventanas volando sobre el suelo**, despegados de la casa y cada vez más
 arriba a medida que el corte sube. El corte es un recurso de presentación, no un agujero en la
-casa. Cómo revisarlo está en `RECETA.md` §3; hoy sólo **`casa_coihue_3d.py`** lo tiene resuelto,
-así que al partir una casa nueva desde Lingue, Huingán, Peumo o Boldo hay que llevarse el
-arreglo. (Esta nota decía antes que estaba en `casa_roble_3d.py`: **ese archivo no existe en el
-repo ni en el historial de git**, así que no había nada que heredar y hubo que escribirlo desde
-la receta.) Ojo además con el borrado de caras por nodos de geometría que hacen Peumo y Boldo:
-eso **no** se arregla con `Is Camera Ray`, porque los nodos se evalúan antes de trazar; el corte
-tiene que ser sólo de shader, y lo que cuesta son rebotes de transparencia.
+casa. Cómo revisarlo está en `RECETA.md` §3. Lo tienen resuelto `casa_roble_3d.py` y
+`casa_coihue_3d.py`; Lingue, Huingán, Peumo y Boldo todavía no, así que al partir una casa nueva
+desde ellas hay que llevarse el arreglo. Ojo además con el borrado de caras por nodos de
+geometría que hacen Peumo y Boldo: eso **no** se arregla con `Is Camera Ray`, porque los nodos
+se evalúan antes de trazar; el corte tiene que ser sólo de shader, y lo que cuesta son rebotes
+de transparencia.
+
+⚠️ **Las casas nuevas no están todas en `main`.** Roble, Mañío y Maitén viven en ramas, y buscar
+sólo en `main` lleva a concluir que no existen —pasó: se dio por perdido `casa_roble_3d.py` y se
+reescribió desde la receta algo que ya estaba hecho—. Antes de dar por inexistente cualquier
+casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
+`javieramolin/zealous-carson-5l6osh` (Maitén), `javieramolin/dreamy-gates-iqll9z` (Roble),
+`javieramolin/lucid-shannon-5y7bt1` (Mañío).
 
 ## Renders de video (largos)
 
@@ -217,8 +223,10 @@ tiene que ser sólo de shader, y lo que cuesta son rebotes de transparencia.
   con `tools/fotos_coihue.sh` (`output/coihue_propuesta/`), secciones con
   `setsid nohup tools/render_coihue.sh s1 [s2 ...] &`. Es de **un piso**: no hay sección `s3p`.
   `--sin_casa 1` arma el paisaje sin cargar el STL, que es como conviene iterar el trigal.
-  Es la primera casa con el corte de s3 correcto (sólo rayos de cámara) y con las hojas de
-  puerta cerradas sobre su bisagra (`cerrar_puertas()`).
+  Tiene el corte de s3 correcto (sólo rayos de cámara), las hojas de puerta cerradas sobre su
+  bisagra (`cerrar_puertas()`) y el canto de los vanos forrado (`forrar_vanos_ventanas()`,
+  portada de `casa_roble_3d.py`), que es lo que hace que las ventanas se lean como ventanas y
+  no como huecos. Reja de madera del jardín con `reja_madera()`.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
   Poly Haven con `tools/get_assets_playa.sh`). Recorrido de dron por secciones (`SECCIONES` en el script):
   `setsid nohup tools/render_huingan.sh s1 [s2 ...] &` (cuadros en `frames_huingan/<sección>/`, avance en

@@ -254,6 +254,33 @@ encima en vez de clavado. En `casa_coihue_3d.py` lo resuelve `suelo(x, y)`, que 
 altura del suelo *visible* según qué malla cubre ese punto, y es la que usa todo lo que se
 planta.
 
+### Puertas y ventanas: que se vean, no que estén
+
+La revisión del cliente lo dijo en una línea: *"con lo de puertas y ventanas se refiere a que
+tengan puertas y ventanas y no sólo el hueco"*. No es que falten —el STL trae los paños y los
+marcos—, es que **no se leen**. Dos arreglos, los dos ya escritos:
+
+- **`cerrar_puertas()`** gira sobre su bisagra las hojas que SketchUp exporta abiertas 90°.
+- **`forrar_vanos_ventanas(M)`** forra de oscuro el canto del vano. Sin eso el revestimiento
+  claro del interior asoma por el borde y deja **un marco pálido** alrededor de cada ventana;
+  con el canto forrado se ve el espesor del muro, el vidrio queda retranqueado y la ventana
+  tiene profundidad. No se repinta la malla del STL —el casco tiene caras enormes y cualquier
+  criterio geométrico que agarre la jamba agarra también medio muro interior—: se construye una
+  tira delgada por dentro del hueco.
+
+Está en `casa_roble_3d.py` y portada a `casa_coihue_3d.py`. Es **genérica**: encuentra las
+ventanas tirando rayos contra los paños de vidrio del propio modelo, así que sirve para
+cualquier STL sin tocarle una cota. En Coihue forró 20 ventanas sin ajustes.
+
+### Rejas, no sólo cercos de alambre
+
+El `cerco()` de postes y alambre sirve para un deslinde de cien metros, pero a diez de la casa
+no dice nada: tres hebras finas casi no se ven. Lo que cierra el predio a la vista es una **reja
+de madera** (`reja_madera()`: pilares y tablas horizontales), y es de lo que más aporta a que la
+casa deje de verse puesta en medio del campo. Va por dentro de la órbita del dron para que entre
+en cuadro, y con la madera más gris que la de la casa: una reja que calza exacto con el
+revestimiento se ve de catálogo.
+
 ### Tres perillas que engañan: especular, metálico y exposición
 
 Las tres producen el mismo síntoma —**cambiar el color base no cambia el render**— y las tres se
@@ -343,9 +370,11 @@ Está resuelto en **`casa_coihue_3d.py`** (`section_groups()`, más `revisar_som
 el cuadro de prueba); Lingue, Huingán, Peumo y Boldo todavía tienen la versión vieja, así que al
 derivar una casa nueva de ellas hay que llevarse el arreglo.
 
-> Esta receta decía que el arreglo estaba en `casa_roble_3d.py`. **Ese archivo no existe en el
-> repositorio ni en el historial de git**, así que no había de dónde heredarlo y hubo que
-> escribirlo de nuevo desde esta sección. Está escrito en Coihue; copiarlo de ahí.
+> ⚠️ Esta receta decía que el arreglo estaba en `casa_roble_3d.py`, no se encontró en `main` y
+> se concluyó —mal— que el archivo no existía, reescribiéndolo desde esta sección. **Sí existe**,
+> en la rama `javieramolin/dreamy-gates-iqll9z`. La lección vale para todo el repositorio: las
+> casas nuevas (Roble, Mañío, Maitén) están en ramas, no en `main`, así que antes de dar algo por
+> perdido hay que correr `git fetch --all && git branch -a --sort=-committerdate`.
 
 Y ojo con el segundo trozo del corte: Peumo y Boldo, además del shader, borran con nodos de
 geometría las caras que quedan sobre el plano. **Eso no se puede arreglar con `Is Camera Ray`**:
