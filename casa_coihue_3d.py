@@ -237,13 +237,20 @@ def boards_mat(name, c1, c2, axis, scale, rough=0.6, bump=0.25, distort=2.0):
     return m
 
 
-def ribbed_metal(name, pitch=0.30, rib=0.035, flank=0.018, axis="X"):
-    """Chapa negra con nervios trapezoidales cada 30 cm (como Casa Lingue)."""
+def ribbed_metal(name, pitch=0.30, rib=0.035, flank=0.018, axis="X", metal=0.55, rough=0.34):
+    """Chapa con nervios trapezoidales cada 30 cm (como Casa Lingue).
+
+    `metal` importa más de lo que parece. Con 0,55, lo que se ve en una superficie oscura **no
+    es el color base sino el cielo reflejado**, y en un techo —que mira hacia arriba, donde el
+    cielo es azul— sale azul hagas lo que hagas con el color: en Coihue el techo medía
+    (62, 73, 82) y duplicarle el rojo al albedo lo dejó en (75, 80, 85). Un techo pintado es un
+    dieléctrico, no un espejo metálico: con `metal` bajo el color base vuelve a mandar.
+    """
     m, n, l = new_mat(name)
     N = Nodos(n, l)
     b = n["Principled BSDF"]
     b.inputs["Base Color"].default_value = (0.02, 0.02, 0.022, 1)
-    b.inputs["Metallic"].default_value = 0.55
+    b.inputs["Metallic"].default_value = metal
     tc = n.new("ShaderNodeTexCoord")
     sep = n.new("ShaderNodeSeparateXYZ")
     l.new(tc.outputs["Object"], sep.inputs[0])
@@ -258,7 +265,8 @@ def ribbed_metal(name, pitch=0.30, rib=0.035, flank=0.018, axis="X"):
     l.new(top, bmp.inputs["Height"])
     l.new(bmp.outputs["Normal"], b.inputs["Normal"])
     dust = N.noise(tc.outputs["Object"], 1.5)
-    l.new(N.math("ADD", 0.34, N.math("MULTIPLY", dust, 0.1)), b.inputs["Roughness"])
+    # la rugosidad va enlazada, así que no sirve fijarla después con `mate()`: se pasa acá
+    l.new(N.math("ADD", rough, N.math("MULTIPLY", dust, 0.1)), b.inputs["Roughness"])
     return m
 
 
@@ -585,744 +593,6 @@ def cerros_mat(name="Cerros"):
 # que es el carbón medido en las fotos de Neorigen. Lo mismo valía para el suelo y los cerros:
 # un trigal, un potrero y un cerro no son superficies brillantes, y mientras tuvieron el
 # especular por defecto el fondo entero se veía lavado.
-def mate(m, spec=0.12, rough=None):
-    """Baja el lóbulo especular de un material ya armado (y opcionalmente su rugosidad)."""
-    for nd in m.node_tree.nodes:
-        if nd.bl_idname == "ShaderNodeBsdfPrincipled":
-            nd.inputs["Specular IOR Level"].default_value = spec
-            if rough is not None:
-                nd.inputs["Roughness"].default_value = rough
-    return m
-
-
-def boards_mat(name, c1, c2, axis, scale, rough=0.6, bump=0.25, distort=2.0):
-    """Tablas (revestimiento o deck): bandas + veta con ruido."""
-    m, n, l = new_mat(name)
-    N = Nodos(n, l)
-    b = n["Principled BSDF"]
-    tc = n.new("ShaderNodeTexCoord")
-    wave = n.new("ShaderNodeTexWave")
-    wave.wave_type = "BANDS"
-    wave.bands_direction = axis
-    wave.wave_profile = "SAW"
-    wave.inputs["Scale"].default_value = scale
-    mapg = n.new("ShaderNodeMapping")
-    mapg.inputs["Scale"].default_value = {"X": (1, 14, 14), "Y": (14, 1, 14), "Z": (14, 14, 1)}[axis]
-    l.new(tc.outputs["Object"], wave.inputs["Vector"])
-    l.new(tc.outputs["Object"], mapg.inputs["Vector"])
-    grain = N.noise(mapg.outputs["Vector"], 3.0, 8, 0.5, distort)
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (*c1, 1)
-    ramp.color_ramp.elements[1].color = (*c2, 1)
-    l.new(grain, ramp.inputs["Fac"])
-    seam = N.math("GREATER_THAN", wave.outputs["Fac"], 0.96)
-    col = N.mix(seam, ramp.outputs["Color"], (0.2, 0.17, 0.14))
-    l.new(col, b.inputs["Base Color"])
-    bmp = n.new("ShaderNodeBump")
-    bmp.inputs["Strength"].default_value = bump
-    l.new(seam, bmp.inputs["Height"])
-    l.new(bmp.outputs["Normal"], b.inputs["Normal"])
-    b.inputs["Roughness"].default_value = rough
-    return m
-
-
-def ribbed_metal(name, pitch=0.30, rib=0.035, flank=0.018, axis="X"):
-    """Chapa negra con nervios trapezoidales cada 30 cm (como Casa Lingue)."""
-    m, n, l = new_mat(name)
-    N = Nodos(n, l)
-    b = n["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.02, 0.02, 0.022, 1)
-    b.inputs["Metallic"].default_value = 0.55
-    tc = n.new("ShaderNodeTexCoord")
-    sep = n.new("ShaderNodeSeparateXYZ")
-    l.new(tc.outputs["Object"], sep.inputs[0])
-    u = N.math("FRACT", N.math("DIVIDE", sep.outputs[axis], pitch))
-    d = N.math("MULTIPLY", N.math("ABSOLUTE", N.math("SUBTRACT", u, 0.5)), pitch)
-    d = N.math("MULTIPLY", N.math("SUBTRACT", d, pitch / 2), -1.0)
-    top = N.math("SUBTRACT", 1.0, N.math("DIVIDE", N.math("MAXIMUM", N.math("SUBTRACT", d, rib / 2), 0.0), flank))
-    top = N.math("MAXIMUM", top, 0.0)
-    bmp = n.new("ShaderNodeBump")
-    bmp.inputs["Strength"].default_value = 1.0
-    bmp.inputs["Distance"].default_value = 0.02
-    l.new(top, bmp.inputs["Height"])
-    l.new(bmp.outputs["Normal"], b.inputs["Normal"])
-    dust = N.noise(tc.outputs["Object"], 1.5)
-    l.new(N.math("ADD", 0.34, N.math("MULTIPLY", dust, 0.1)), b.inputs["Roughness"])
-    return m
-
-
-def glass_mat():
-    m, n, l = new_mat("Vidrio")
-    n.remove(n["Principled BSDF"])
-    out = n["Material Output"]
-    fr = n.new("ShaderNodeFresnel")
-    fr.inputs["IOR"].default_value = 1.45
-    att = n.new("ShaderNodeMath")
-    att.operation = "MULTIPLY"
-    att.inputs[1].default_value = 0.5
-    l.new(fr.outputs["Fac"], att.inputs[0])
-    tr = n.new("ShaderNodeBsdfTransparent")
-    tr.inputs["Color"].default_value = (0.86, 0.9, 0.9, 1)
-    gl = n.new("ShaderNodeBsdfGlossy")
-    gl.inputs["Roughness"].default_value = 0.02
-    mix = n.new("ShaderNodeMixShader")
-    l.new(att.outputs[0], mix.inputs["Fac"])
-    l.new(tr.outputs[0], mix.inputs[1])
-    l.new(gl.outputs[0], mix.inputs[2])
-    l.new(mix.outputs[0], out.inputs["Surface"])
-    return m
-
-
-# ------------------------------------------------------- materiales del trigal y del campo
-def trigo_mat(name="Trigo", seco=0.0):
-    """Caña y espiga de trigo maduro. Dos cosas lo hacen leer como trigo y no como pasto amarillo:
-
-    - **translucidez**: la paja seca es finísima y a contraluz se enciende. Sin eso, con el sol
-      detrás, el trigal sale como una masa negra. Es el equivalente al subsurface de la nieve.
-    - **variación por instancia**: el color sale de Object Info > Random, así que cada caña tiene
-      su tono. Un trigal de un solo amarillo se ve de alfombra.
-    """
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    oi = n.new("ShaderNodeObjectInfo")
-    # rampa de color: verde todavía en la base, dorado, y algunas cañas ya pasadas a pajizo
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.30, 0.205, 0.045, 1)
-    ramp.color_ramp.elements[1].position = 1.0
-    ramp.color_ramp.elements[1].color = (0.58, 0.395, 0.095, 1)
-    e = ramp.color_ramp.elements.new(0.45)
-    e.color = (0.46, 0.305, 0.070, 1)
-    e2 = ramp.color_ramp.elements.new(0.80)
-    e2.color = (0.54, 0.375, 0.105, 1)
-    l.new(oi.outputs["Random"], ramp.inputs["Fac"])
-    # la base de la caña queda más verde que la espiga: gradiente por altura del propio objeto
-    tc = n.new("ShaderNodeTexCoord")
-    sep = n.new("ShaderNodeSeparateXYZ")
-    l.new(tc.outputs["Object"], sep.inputs[0])
-    alt = n.new("ShaderNodeMapRange")
-    alt.inputs[1].default_value, alt.inputs[2].default_value = 0.0, 0.85
-    alt.clamp = True
-    l.new(sep.outputs["Z"], alt.inputs[0])
-    verde = n.new("ShaderNodeMix")
-    verde.data_type = "RGBA"
-    verde.inputs[6].default_value = (0.22, 0.21, 0.055, 1)      # pie de la caña, aún con clorofila
-    l.new(alt.outputs[0], verde.inputs[0])
-    l.new(ramp.outputs["Color"], verde.inputs[7])
-    mezcla = verde.outputs[2]
-    if seco:
-        sq = n.new("ShaderNodeMix")
-        sq.data_type = "RGBA"
-        sq.inputs[0].default_value = seco
-        sq.inputs[7].default_value = (0.63, 0.47, 0.17, 1)
-        l.new(mezcla, sq.inputs[6])
-        mezcla = sq.outputs[2]
-    l.new(mezcla, b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.62
-    # Translucidez: es lo que enciende el trigal a contraluz. La hoja de trigo es casi un papel.
-    tr = n.new("ShaderNodeBsdfTranslucent")
-    tr.inputs["Color"].default_value = (0.80, 0.50, 0.13, 1)   # la paja a contraluz tira a miel
-    mix = n.new("ShaderNodeMixShader")
-    mix.inputs[0].default_value = 0.30
-    out = next(nd for nd in n if nd.bl_idname == "ShaderNodeOutputMaterial")
-    l.new(b.outputs[0], mix.inputs[1])
-    l.new(tr.outputs[0], mix.inputs[2])
-    l.new(mix.outputs[0], out.inputs["Surface"])
-    return m
-
-
-def pasto_mat(name="PastoBorde"):
-    """Pasto y maleza del borde de la era: más verde que el trigo y más apagado, porque es lo
-    que queda a la sombra de la casa y al borde del camino."""
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    oi = n.new("ShaderNodeObjectInfo")
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.055, 0.072, 0.022, 1)
-    ramp.color_ramp.elements[1].color = (0.175, 0.150, 0.048, 1)
-    l.new(oi.outputs["Random"], ramp.inputs["Fac"])
-    l.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.72
-    tr = n.new("ShaderNodeBsdfTranslucent")
-    tr.inputs["Color"].default_value = (0.30, 0.34, 0.10, 1)
-    mix = n.new("ShaderNodeMixShader")
-    mix.inputs[0].default_value = 0.26
-    out = next(nd for nd in n if nd.bl_idname == "ShaderNodeOutputMaterial")
-    l.new(b.outputs[0], mix.inputs[1])
-    l.new(tr.outputs[0], mix.inputs[2])
-    l.new(mix.outputs[0], out.inputs["Surface"])
-    return m
-
-
-def rastrojo_mat(name="Rastrojo"):
-    """El suelo de la malla cercana. **No es tierra arada en todas partes**, y ahí estaba uno de
-    los errores que hacían que el paisaje pareciera cortarse por la mitad: en un primer intento
-    las espigas llegaban hasta los 72 m y de ahí al borde de la malla fina el suelo quedaba
-    pintado de tierra desnuda, o sea una franja clara de treinta metros entre el trigal y los
-    potreros del fondo. Ahora las espigas llegan al borde (99 m), pero el material igual tiene
-    que acompañar: bajo el trigal el suelo es cultivo, no tierra.
-
-    La solución es atar el material al **mismo atributo** que gobierna el esparcido: donde hay
-    trigo (`trigo` > 0) el suelo es el cultivo en pie visto desde arriba, y sólo donde el
-    atributo es cero —la era pisada, el camino, la huella del tractor— aparece la tierra. Así el
-    campo sigue siendo campo hasta donde alcanza la malla y la geometría se puede cortar a los
-    72 m sin que se note, que es lo que corresponde: a esa distancia la caña ya es subpíxel.
-    """
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    tc = n.new("ShaderNodeTexCoord")
-    # surcos: ruido muy estirado en X, que es el sentido en que se sembró
-    esc = n.new("ShaderNodeMapping")
-    esc.inputs["Scale"].default_value = (0.05, 1.6, 1.0)
-    l.new(tc.outputs["Object"], esc.inputs["Vector"])
-    surco = n.new("ShaderNodeTexNoise")
-    surco.inputs["Scale"].default_value = 3.2
-    surco.inputs["Detail"].default_value = 4.0
-    l.new(esc.outputs["Vector"], surco.inputs["Vector"])
-    manchas = n.new("ShaderNodeTexNoise")
-    manchas.inputs["Scale"].default_value = 0.09
-    manchas.inputs["Detail"].default_value = 6.0
-    l.new(tc.outputs["Object"], manchas.inputs["Vector"])
-    mezcla = n.new("ShaderNodeMix")
-    mezcla.data_type = "RGBA"
-    mezcla.inputs[0].default_value = 0.45
-    l.new(surco.outputs["Fac"], mezcla.inputs[6])
-    l.new(manchas.outputs["Fac"], mezcla.inputs[7])
-    # ---- suelo desnudo: la era, el camino y la huella
-    tierra = n.new("ShaderNodeValToRGB")
-    tierra.color_ramp.elements[0].color = (0.085, 0.062, 0.038, 1)   # tierra en sombra
-    tierra.color_ramp.elements[1].color = (0.30, 0.235, 0.125, 1)    # paja caída
-    l.new(mezcla.outputs[2], tierra.inputs["Fac"])
-    # ---- cultivo en pie: el mismo tono del trigo, para que empalme con las espigas
-    cultivo = n.new("ShaderNodeValToRGB")
-    cultivo.color_ramp.elements[0].color = (0.12, 0.0578, 0.0093, 1)
-    cultivo.color_ramp.elements[1].color = (0.276, 0.1375, 0.0242, 1)
-    l.new(mezcla.outputs[2], cultivo.inputs["Fac"])
-    # ---- y el atributo decide cuál se ve dónde
-    at = n.new("ShaderNodeAttribute")
-    at.attribute_name = "trigo"
-    paso = n.new("ShaderNodeMapRange")
-    paso.inputs[1].default_value, paso.inputs[2].default_value = 0.04, 0.42
-    paso.clamp = True
-    l.new(at.outputs["Fac"], paso.inputs[0])
-    sel = n.new("ShaderNodeMix")
-    sel.data_type = "RGBA"
-    l.new(paso.outputs[0], sel.inputs[0])
-    l.new(tierra.outputs["Color"], sel.inputs[6])
-    l.new(cultivo.outputs["Color"], sel.inputs[7])
-    l.new(sel.outputs[2], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.88
-    # sin sheen, por lo mismo que en campo_lejos_mat: en un plano visto de canto se dispara
-    bump = n.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.35
-    l.new(surco.outputs["Fac"], bump.inputs["Height"])
-    l.new(bump.outputs["Normal"], b.inputs["Normal"])
-    return m
-
-
-def campo_lejos_mat(name="CampoLejos"):
-    """Los potreros vecinos, de 100 m a 700 m. Es el truco que hace posible la escena: ahí ya no
-    hay espigas, hay un material que imita el campo visto de lejos.
-
-    Y no es un paño liso de color trigo: el valle central es un **mosaico de potreros**, cada uno
-    con su cultivo y su grado de madurez, separados por cercos. Un solo tono hasta el horizonte
-    es lo que hacía que el paisaje se leyera como una alfombra y no como campo. Los paños salen
-    de un ruido Voronoi —celdas, que es la forma que tienen los potreros— y cada celda saca su
-    tono de una rampa que va del rastrojo cortado al trigo maduro y a un par de potreros todavía
-    verdes.
-    """
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    tc = n.new("ShaderNodeTexCoord")
-    # ---- celdas: los potreros
-    vor = n.new("ShaderNodeTexVoronoi")
-    vor.feature = "F1"
-    vor.inputs["Scale"].default_value = 0.0075          # celdas de ~130 m
-    l.new(tc.outputs["Object"], vor.inputs["Vector"])
-    # cada potrero elige su tono; el color del valle va de la tierra arada al trigo maduro
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "CONSTANT"
-    e = ramp.color_ramp.elements
-    # Los colores de acá están **por debajo** del albedo físico del trigo maduro, a propósito.
-    # Un plano horizontal al atardecer lo ilumina casi sólo el cielo (el sol a 9° le llega con
-    # cos 81° = 0,16), así que sale lavado: medido daba (140, 133, 109) contra (122, 96, 50) del
-    # trigo instanciado, y el campo lejano se leía gris al lado del cercano. El trigal de verdad
-    # se ve dorado porque la caña es **vertical** y se auto-sombrea, y eso un plano no lo puede
-    # reproducir. Los factores (0,80 0,55 0,31) salieron de despejar la medida.
-    e[0].position, e[0].color = 0.0, (0.084, 0.044, 0.0139, 1)     # recién arado
-    e[1].position, e[1].color = 0.18, (0.184, 0.0963, 0.0192, 1)    # rastrojo
-    for pos, col in ((0.36, (0.264, 0.1348, 0.0248, 1)),            # trigo a medio madurar
-                     (0.54, (0.150, 0.146, 0.031, 1)),              # avena todavía verdosa
-                     (0.70, (0.24, 0.1199, 0.0211, 1)),
-                     (0.86, (0.078, 0.098, 0.026, 1))):             # potrero verde, alfalfa
-        ne = ramp.color_ramp.elements.new(pos)
-        ne.color = col
-    l.new(vor.outputs["Color"], ramp.inputs["Fac"])
-    # ---- dentro de cada potrero, los surcos de la siembra
-    esc = n.new("ShaderNodeMapping")
-    esc.inputs["Scale"].default_value = (0.09, 2.4, 1.0)
-    l.new(tc.outputs["Object"], esc.inputs["Vector"])
-    raya = n.new("ShaderNodeTexNoise")
-    raya.inputs["Scale"].default_value = 2.6
-    raya.inputs["Detail"].default_value = 8.0
-    raya.inputs["Roughness"].default_value = 0.62
-    l.new(esc.outputs["Vector"], raya.inputs["Vector"])
-    surcos = n.new("ShaderNodeMix")
-    surcos.data_type = "RGBA"
-    surcos.blend_type = "OVERLAY"
-    surcos.inputs[0].default_value = 0.30
-    l.new(ramp.outputs["Color"], surcos.inputs[6])
-    l.new(raya.outputs["Color"], surcos.inputs[7])
-    # ---- los cercos entre potreros: la línea oscura del borde de la celda
-    vd = n.new("ShaderNodeTexVoronoi")
-    vd.feature = "DISTANCE_TO_EDGE"
-    vd.inputs["Scale"].default_value = 0.0075
-    l.new(tc.outputs["Object"], vd.inputs["Vector"])
-    borde = n.new("ShaderNodeMapRange")
-    borde.inputs[1].default_value, borde.inputs[2].default_value = 0.0, 0.035
-    borde.inputs[3].default_value, borde.inputs[4].default_value = 1.0, 0.0
-    borde.clamp = True
-    l.new(vd.outputs["Distance"], borde.inputs[0])
-    cerco_c = n.new("ShaderNodeMix")
-    cerco_c.data_type = "RGBA"
-    cerco_c.inputs[7].default_value = (0.055, 0.070, 0.030, 1)    # la mata del cerco, verde oscuro
-    l.new(borde.outputs[0], cerco_c.inputs[0])
-    l.new(surcos.outputs[2], cerco_c.inputs[6])
-    l.new(cerco_c.outputs[2], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.78
-    # **Sin sheen.** La idea era imitar el brillo ancho que devuelve un trigal hacia el sol,
-    # pero el lóbulo de sheen crece con el ángulo rasante y este plano se ve siempre rasante
-    # (es el suelo hasta el horizonte): se disparaba y terminaba mandando por encima del color
-    # base. Se notó al medir: bajando el albedo a la mitad el píxel apenas se movía de (140,
-    # 133, 109) a (135, 127, 103), porque lo que se veía no era el color del campo sino el
-    # sheen. Y como el sheen no multiplica al color base, lo que dejaba era un velo pálido
-    # parejo: exactamente el "paisaje cortado" que había que arreglar.
-    b.inputs["Sheen Weight"].default_value = 0.0
-    bump = n.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.22
-    l.new(raya.outputs["Fac"], bump.inputs["Height"])
-    l.new(bump.outputs["Normal"], b.inputs["Normal"])
-    return m
-
-
-def cerros_mat(name="Cerros"):
-    """Los cerros y la cordillera, de 700 m para afuera. Lo que importa acá no es el detalle
-    —queda todo bajo la bruma— sino que **cambie con la altura**: potrero seco abajo, bosque
-    oscuro en la ladera, roca arriba y nieve en las cumbres de la cordillera. Un cerro de un
-    solo color se lee como un telón pintado."""
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    geo = n.new("ShaderNodeNewGeometry")
-    sep = n.new("ShaderNodeSeparateXYZ")
-    l.new(geo.outputs["Position"], sep.inputs[0])
-    # ruido para que la línea entre pisos no sea una curva de nivel perfecta
-    nz = n.new("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value = 0.004
-    nz.inputs["Detail"].default_value = 6.0
-    l.new(geo.outputs["Position"], nz.inputs["Vector"])
-    sube = n.new("ShaderNodeMath")
-    sube.operation = "MULTIPLY_ADD"
-    sube.inputs[1].default_value = 240.0
-    sube.inputs[2].default_value = -60.0
-    l.new(nz.outputs["Fac"], sube.inputs[0])
-    alt = n.new("ShaderNodeMath")
-    alt.operation = "ADD"
-    l.new(sep.outputs["Z"], alt.inputs[0])
-    l.new(sube.outputs[0], alt.inputs[1])
-    mr = n.new("ShaderNodeMapRange")
-    mr.inputs[1].default_value, mr.inputs[2].default_value = 0.0, 2600.0
-    mr.clamp = True
-    l.new(alt.outputs[0], mr.inputs[0])
-    ramp = n.new("ShaderNodeValToRGB")
-    er = ramp.color_ramp.elements
-    er[0].position, er[0].color = 0.0, (0.180, 0.096, 0.022, 1)    # potrero seco al pie
-    er[1].position, er[1].color = 1.0, (0.80, 0.82, 0.86, 1)       # nieve en la cumbre
-    for pos, col in ((0.07, (0.085, 0.100, 0.048, 1)),             # bosque
-                     (0.22, (0.052, 0.068, 0.038, 1)),             # bosque cerrado
-                     (0.42, (0.075, 0.068, 0.062, 1)),             # roca oscura
-                     (0.68, (0.135, 0.125, 0.118, 1)),             # roca y pedregal
-                     (0.88, (0.42, 0.43, 0.46, 1))):               # la primera nieve, en parches
-        ne = ramp.color_ramp.elements.new(pos)
-        ne.color = col
-    l.new(mr.outputs[0], ramp.inputs["Fac"])
-    l.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.88
-    return m
-
-
-# Nota sobre el nivel especular, que costó varios cuadros de prueba: el Principled viene con
-# `Specular IOR Level` en 0,5, y sobre una superficie **oscura y mate** ese lóbulo se come al
-# color base. Con el sol bajo de esta escena, el revestimiento carbón (albedo 2 %) renderizaba
-# en sRGB (111, 102, 88) —crema— y bajarle el albedo a la mitad no lo movía, porque lo que se
-# veía no era el color sino el reflejo. Con rugosidad 0,86 y especular 0,10 cae en (42, 34, 27),
-# que es el carbón medido en las fotos de Neorigen. Lo mismo valía para el suelo y los cerros:
-# un trigal, un potrero y un cerro no son superficies brillantes, y mientras tuvieron el
-# especular por defecto el fondo entero se veía lavado.
-def mate(m, spec=0.12, rough=None):
-    """Baja el lóbulo especular de un material ya armado (y opcionalmente su rugosidad)."""
-    for nd in m.node_tree.nodes:
-        if nd.bl_idname == "ShaderNodeBsdfPrincipled":
-            nd.inputs["Specular IOR Level"].default_value = spec
-            if rough is not None:
-                nd.inputs["Roughness"].default_value = rough
-    return m
-
-
-def boards_mat(name, c1, c2, axis, scale, rough=0.6, bump=0.25, distort=2.0):
-    """Tablas (revestimiento o deck): bandas + veta con ruido."""
-    m, n, l = new_mat(name)
-    N = Nodos(n, l)
-    b = n["Principled BSDF"]
-    tc = n.new("ShaderNodeTexCoord")
-    wave = n.new("ShaderNodeTexWave")
-    wave.wave_type = "BANDS"
-    wave.bands_direction = axis
-    wave.wave_profile = "SAW"
-    wave.inputs["Scale"].default_value = scale
-    mapg = n.new("ShaderNodeMapping")
-    mapg.inputs["Scale"].default_value = {"X": (1, 14, 14), "Y": (14, 1, 14), "Z": (14, 14, 1)}[axis]
-    l.new(tc.outputs["Object"], wave.inputs["Vector"])
-    l.new(tc.outputs["Object"], mapg.inputs["Vector"])
-    grain = N.noise(mapg.outputs["Vector"], 3.0, 8, 0.5, distort)
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (*c1, 1)
-    ramp.color_ramp.elements[1].color = (*c2, 1)
-    l.new(grain, ramp.inputs["Fac"])
-    seam = N.math("GREATER_THAN", wave.outputs["Fac"], 0.96)
-    col = N.mix(seam, ramp.outputs["Color"], (0.2, 0.17, 0.14))
-    l.new(col, b.inputs["Base Color"])
-    bmp = n.new("ShaderNodeBump")
-    bmp.inputs["Strength"].default_value = bump
-    l.new(seam, bmp.inputs["Height"])
-    l.new(bmp.outputs["Normal"], b.inputs["Normal"])
-    b.inputs["Roughness"].default_value = rough
-    return m
-
-
-def ribbed_metal(name, pitch=0.30, rib=0.035, flank=0.018, axis="X"):
-    """Chapa negra con nervios trapezoidales cada 30 cm (como Casa Lingue)."""
-    m, n, l = new_mat(name)
-    N = Nodos(n, l)
-    b = n["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.02, 0.02, 0.022, 1)
-    b.inputs["Metallic"].default_value = 0.55
-    tc = n.new("ShaderNodeTexCoord")
-    sep = n.new("ShaderNodeSeparateXYZ")
-    l.new(tc.outputs["Object"], sep.inputs[0])
-    u = N.math("FRACT", N.math("DIVIDE", sep.outputs[axis], pitch))
-    d = N.math("MULTIPLY", N.math("ABSOLUTE", N.math("SUBTRACT", u, 0.5)), pitch)
-    d = N.math("MULTIPLY", N.math("SUBTRACT", d, pitch / 2), -1.0)
-    top = N.math("SUBTRACT", 1.0, N.math("DIVIDE", N.math("MAXIMUM", N.math("SUBTRACT", d, rib / 2), 0.0), flank))
-    top = N.math("MAXIMUM", top, 0.0)
-    bmp = n.new("ShaderNodeBump")
-    bmp.inputs["Strength"].default_value = 1.0
-    bmp.inputs["Distance"].default_value = 0.02
-    l.new(top, bmp.inputs["Height"])
-    l.new(bmp.outputs["Normal"], b.inputs["Normal"])
-    dust = N.noise(tc.outputs["Object"], 1.5)
-    l.new(N.math("ADD", 0.34, N.math("MULTIPLY", dust, 0.1)), b.inputs["Roughness"])
-    return m
-
-
-def glass_mat():
-    m, n, l = new_mat("Vidrio")
-    n.remove(n["Principled BSDF"])
-    out = n["Material Output"]
-    fr = n.new("ShaderNodeFresnel")
-    fr.inputs["IOR"].default_value = 1.45
-    att = n.new("ShaderNodeMath")
-    att.operation = "MULTIPLY"
-    att.inputs[1].default_value = 0.5
-    l.new(fr.outputs["Fac"], att.inputs[0])
-    tr = n.new("ShaderNodeBsdfTransparent")
-    tr.inputs["Color"].default_value = (0.86, 0.9, 0.9, 1)
-    gl = n.new("ShaderNodeBsdfGlossy")
-    gl.inputs["Roughness"].default_value = 0.02
-    mix = n.new("ShaderNodeMixShader")
-    l.new(att.outputs[0], mix.inputs["Fac"])
-    l.new(tr.outputs[0], mix.inputs[1])
-    l.new(gl.outputs[0], mix.inputs[2])
-    l.new(mix.outputs[0], out.inputs["Surface"])
-    return m
-
-
-# ------------------------------------------------------- materiales del trigal y del campo
-def trigo_mat(name="Trigo", seco=0.0):
-    """Caña y espiga de trigo maduro. Dos cosas lo hacen leer como trigo y no como pasto amarillo:
-
-    - **translucidez**: la paja seca es finísima y a contraluz se enciende. Sin eso, con el sol
-      detrás, el trigal sale como una masa negra. Es el equivalente al subsurface de la nieve.
-    - **variación por instancia**: el color sale de Object Info > Random, así que cada caña tiene
-      su tono. Un trigal de un solo amarillo se ve de alfombra.
-    """
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    oi = n.new("ShaderNodeObjectInfo")
-    # rampa de color: verde todavía en la base, dorado, y algunas cañas ya pasadas a pajizo
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.30, 0.205, 0.045, 1)
-    ramp.color_ramp.elements[1].position = 1.0
-    ramp.color_ramp.elements[1].color = (0.58, 0.395, 0.095, 1)
-    e = ramp.color_ramp.elements.new(0.45)
-    e.color = (0.46, 0.305, 0.070, 1)
-    e2 = ramp.color_ramp.elements.new(0.80)
-    e2.color = (0.54, 0.375, 0.105, 1)
-    l.new(oi.outputs["Random"], ramp.inputs["Fac"])
-    # la base de la caña queda más verde que la espiga: gradiente por altura del propio objeto
-    tc = n.new("ShaderNodeTexCoord")
-    sep = n.new("ShaderNodeSeparateXYZ")
-    l.new(tc.outputs["Object"], sep.inputs[0])
-    alt = n.new("ShaderNodeMapRange")
-    alt.inputs[1].default_value, alt.inputs[2].default_value = 0.0, 0.85
-    alt.clamp = True
-    l.new(sep.outputs["Z"], alt.inputs[0])
-    verde = n.new("ShaderNodeMix")
-    verde.data_type = "RGBA"
-    verde.inputs[6].default_value = (0.22, 0.21, 0.055, 1)      # pie de la caña, aún con clorofila
-    l.new(alt.outputs[0], verde.inputs[0])
-    l.new(ramp.outputs["Color"], verde.inputs[7])
-    mezcla = verde.outputs[2]
-    if seco:
-        sq = n.new("ShaderNodeMix")
-        sq.data_type = "RGBA"
-        sq.inputs[0].default_value = seco
-        sq.inputs[7].default_value = (0.63, 0.47, 0.17, 1)
-        l.new(mezcla, sq.inputs[6])
-        mezcla = sq.outputs[2]
-    l.new(mezcla, b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.62
-    # Translucidez: es lo que enciende el trigal a contraluz. La hoja de trigo es casi un papel.
-    tr = n.new("ShaderNodeBsdfTranslucent")
-    tr.inputs["Color"].default_value = (0.80, 0.50, 0.13, 1)   # la paja a contraluz tira a miel
-    mix = n.new("ShaderNodeMixShader")
-    mix.inputs[0].default_value = 0.30
-    out = next(nd for nd in n if nd.bl_idname == "ShaderNodeOutputMaterial")
-    l.new(b.outputs[0], mix.inputs[1])
-    l.new(tr.outputs[0], mix.inputs[2])
-    l.new(mix.outputs[0], out.inputs["Surface"])
-    return m
-
-
-def pasto_mat(name="PastoBorde"):
-    """Pasto y maleza del borde de la era: más verde que el trigo y más apagado, porque es lo
-    que queda a la sombra de la casa y al borde del camino."""
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    oi = n.new("ShaderNodeObjectInfo")
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (0.055, 0.072, 0.022, 1)
-    ramp.color_ramp.elements[1].color = (0.175, 0.150, 0.048, 1)
-    l.new(oi.outputs["Random"], ramp.inputs["Fac"])
-    l.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.72
-    tr = n.new("ShaderNodeBsdfTranslucent")
-    tr.inputs["Color"].default_value = (0.30, 0.34, 0.10, 1)
-    mix = n.new("ShaderNodeMixShader")
-    mix.inputs[0].default_value = 0.26
-    out = next(nd for nd in n if nd.bl_idname == "ShaderNodeOutputMaterial")
-    l.new(b.outputs[0], mix.inputs[1])
-    l.new(tr.outputs[0], mix.inputs[2])
-    l.new(mix.outputs[0], out.inputs["Surface"])
-    return m
-
-
-def rastrojo_mat(name="Rastrojo"):
-    """El suelo de la malla cercana. **No es tierra arada en todas partes**, y ahí estaba uno de
-    los errores que hacían que el paisaje pareciera cortarse por la mitad: en un primer intento
-    las espigas llegaban hasta los 72 m y de ahí al borde de la malla fina el suelo quedaba
-    pintado de tierra desnuda, o sea una franja clara de treinta metros entre el trigal y los
-    potreros del fondo. Ahora las espigas llegan al borde (99 m), pero el material igual tiene
-    que acompañar: bajo el trigal el suelo es cultivo, no tierra.
-
-    La solución es atar el material al **mismo atributo** que gobierna el esparcido: donde hay
-    trigo (`trigo` > 0) el suelo es el cultivo en pie visto desde arriba, y sólo donde el
-    atributo es cero —la era pisada, el camino, la huella del tractor— aparece la tierra. Así el
-    campo sigue siendo campo hasta donde alcanza la malla y la geometría se puede cortar a los
-    72 m sin que se note, que es lo que corresponde: a esa distancia la caña ya es subpíxel.
-    """
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    tc = n.new("ShaderNodeTexCoord")
-    # surcos: ruido muy estirado en X, que es el sentido en que se sembró
-    esc = n.new("ShaderNodeMapping")
-    esc.inputs["Scale"].default_value = (0.05, 1.6, 1.0)
-    l.new(tc.outputs["Object"], esc.inputs["Vector"])
-    surco = n.new("ShaderNodeTexNoise")
-    surco.inputs["Scale"].default_value = 3.2
-    surco.inputs["Detail"].default_value = 4.0
-    l.new(esc.outputs["Vector"], surco.inputs["Vector"])
-    manchas = n.new("ShaderNodeTexNoise")
-    manchas.inputs["Scale"].default_value = 0.09
-    manchas.inputs["Detail"].default_value = 6.0
-    l.new(tc.outputs["Object"], manchas.inputs["Vector"])
-    mezcla = n.new("ShaderNodeMix")
-    mezcla.data_type = "RGBA"
-    mezcla.inputs[0].default_value = 0.45
-    l.new(surco.outputs["Fac"], mezcla.inputs[6])
-    l.new(manchas.outputs["Fac"], mezcla.inputs[7])
-    # ---- suelo desnudo: la era, el camino y la huella
-    tierra = n.new("ShaderNodeValToRGB")
-    tierra.color_ramp.elements[0].color = (0.085, 0.062, 0.038, 1)   # tierra en sombra
-    tierra.color_ramp.elements[1].color = (0.30, 0.235, 0.125, 1)    # paja caída
-    l.new(mezcla.outputs[2], tierra.inputs["Fac"])
-    # ---- cultivo en pie: el mismo tono del trigo, para que empalme con las espigas
-    cultivo = n.new("ShaderNodeValToRGB")
-    cultivo.color_ramp.elements[0].color = (0.12, 0.0578, 0.0093, 1)
-    cultivo.color_ramp.elements[1].color = (0.276, 0.1375, 0.0242, 1)
-    l.new(mezcla.outputs[2], cultivo.inputs["Fac"])
-    # ---- y el atributo decide cuál se ve dónde
-    at = n.new("ShaderNodeAttribute")
-    at.attribute_name = "trigo"
-    paso = n.new("ShaderNodeMapRange")
-    paso.inputs[1].default_value, paso.inputs[2].default_value = 0.04, 0.42
-    paso.clamp = True
-    l.new(at.outputs["Fac"], paso.inputs[0])
-    sel = n.new("ShaderNodeMix")
-    sel.data_type = "RGBA"
-    l.new(paso.outputs[0], sel.inputs[0])
-    l.new(tierra.outputs["Color"], sel.inputs[6])
-    l.new(cultivo.outputs["Color"], sel.inputs[7])
-    l.new(sel.outputs[2], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.88
-    # sin sheen, por lo mismo que en campo_lejos_mat: en un plano visto de canto se dispara
-    bump = n.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.35
-    l.new(surco.outputs["Fac"], bump.inputs["Height"])
-    l.new(bump.outputs["Normal"], b.inputs["Normal"])
-    return m
-
-
-def campo_lejos_mat(name="CampoLejos"):
-    """Los potreros vecinos, de 100 m a 700 m. Es el truco que hace posible la escena: ahí ya no
-    hay espigas, hay un material que imita el campo visto de lejos.
-
-    Y no es un paño liso de color trigo: el valle central es un **mosaico de potreros**, cada uno
-    con su cultivo y su grado de madurez, separados por cercos. Un solo tono hasta el horizonte
-    es lo que hacía que el paisaje se leyera como una alfombra y no como campo. Los paños salen
-    de un ruido Voronoi —celdas, que es la forma que tienen los potreros— y cada celda saca su
-    tono de una rampa que va del rastrojo cortado al trigo maduro y a un par de potreros todavía
-    verdes.
-    """
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    tc = n.new("ShaderNodeTexCoord")
-    # ---- celdas: los potreros
-    vor = n.new("ShaderNodeTexVoronoi")
-    vor.feature = "F1"
-    vor.inputs["Scale"].default_value = 0.0075          # celdas de ~130 m
-    l.new(tc.outputs["Object"], vor.inputs["Vector"])
-    # cada potrero elige su tono; el color del valle va de la tierra arada al trigo maduro
-    ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "CONSTANT"
-    e = ramp.color_ramp.elements
-    # Los colores de acá están **por debajo** del albedo físico del trigo maduro, a propósito.
-    # Un plano horizontal al atardecer lo ilumina casi sólo el cielo (el sol a 9° le llega con
-    # cos 81° = 0,16), así que sale lavado: medido daba (140, 133, 109) contra (122, 96, 50) del
-    # trigo instanciado, y el campo lejano se leía gris al lado del cercano. El trigal de verdad
-    # se ve dorado porque la caña es **vertical** y se auto-sombrea, y eso un plano no lo puede
-    # reproducir. Los factores (0,80 0,55 0,31) salieron de despejar la medida.
-    e[0].position, e[0].color = 0.0, (0.084, 0.044, 0.0139, 1)     # recién arado
-    e[1].position, e[1].color = 0.18, (0.184, 0.0963, 0.0192, 1)    # rastrojo
-    for pos, col in ((0.36, (0.264, 0.1348, 0.0248, 1)),            # trigo a medio madurar
-                     (0.54, (0.150, 0.146, 0.031, 1)),              # avena todavía verdosa
-                     (0.70, (0.24, 0.1199, 0.0211, 1)),
-                     (0.86, (0.078, 0.098, 0.026, 1))):             # potrero verde, alfalfa
-        ne = ramp.color_ramp.elements.new(pos)
-        ne.color = col
-    l.new(vor.outputs["Color"], ramp.inputs["Fac"])
-    # ---- dentro de cada potrero, los surcos de la siembra
-    esc = n.new("ShaderNodeMapping")
-    esc.inputs["Scale"].default_value = (0.09, 2.4, 1.0)
-    l.new(tc.outputs["Object"], esc.inputs["Vector"])
-    raya = n.new("ShaderNodeTexNoise")
-    raya.inputs["Scale"].default_value = 2.6
-    raya.inputs["Detail"].default_value = 8.0
-    raya.inputs["Roughness"].default_value = 0.62
-    l.new(esc.outputs["Vector"], raya.inputs["Vector"])
-    surcos = n.new("ShaderNodeMix")
-    surcos.data_type = "RGBA"
-    surcos.blend_type = "OVERLAY"
-    surcos.inputs[0].default_value = 0.30
-    l.new(ramp.outputs["Color"], surcos.inputs[6])
-    l.new(raya.outputs["Color"], surcos.inputs[7])
-    # ---- los cercos entre potreros: la línea oscura del borde de la celda
-    vd = n.new("ShaderNodeTexVoronoi")
-    vd.feature = "DISTANCE_TO_EDGE"
-    vd.inputs["Scale"].default_value = 0.0075
-    l.new(tc.outputs["Object"], vd.inputs["Vector"])
-    borde = n.new("ShaderNodeMapRange")
-    borde.inputs[1].default_value, borde.inputs[2].default_value = 0.0, 0.035
-    borde.inputs[3].default_value, borde.inputs[4].default_value = 1.0, 0.0
-    borde.clamp = True
-    l.new(vd.outputs["Distance"], borde.inputs[0])
-    cerco_c = n.new("ShaderNodeMix")
-    cerco_c.data_type = "RGBA"
-    cerco_c.inputs[7].default_value = (0.055, 0.070, 0.030, 1)    # la mata del cerco, verde oscuro
-    l.new(borde.outputs[0], cerco_c.inputs[0])
-    l.new(surcos.outputs[2], cerco_c.inputs[6])
-    l.new(cerco_c.outputs[2], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.78
-    # **Sin sheen.** La idea era imitar el brillo ancho que devuelve un trigal hacia el sol,
-    # pero el lóbulo de sheen crece con el ángulo rasante y este plano se ve siempre rasante
-    # (es el suelo hasta el horizonte): se disparaba y terminaba mandando por encima del color
-    # base. Se notó al medir: bajando el albedo a la mitad el píxel apenas se movía de (140,
-    # 133, 109) a (135, 127, 103), porque lo que se veía no era el color del campo sino el
-    # sheen. Y como el sheen no multiplica al color base, lo que dejaba era un velo pálido
-    # parejo: exactamente el "paisaje cortado" que había que arreglar.
-    b.inputs["Sheen Weight"].default_value = 0.0
-    bump = n.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.22
-    l.new(raya.outputs["Fac"], bump.inputs["Height"])
-    l.new(bump.outputs["Normal"], b.inputs["Normal"])
-    return m
-
-
-def cerros_mat(name="Cerros"):
-    """Los cerros y la cordillera, de 700 m para afuera. Lo que importa acá no es el detalle
-    —queda todo bajo la bruma— sino que **cambie con la altura**: potrero seco abajo, bosque
-    oscuro en la ladera, roca arriba y nieve en las cumbres de la cordillera. Un cerro de un
-    solo color se lee como un telón pintado."""
-    m, n, l = new_mat(name)
-    b = n["Principled BSDF"]
-    geo = n.new("ShaderNodeNewGeometry")
-    sep = n.new("ShaderNodeSeparateXYZ")
-    l.new(geo.outputs["Position"], sep.inputs[0])
-    # ruido para que la línea entre pisos no sea una curva de nivel perfecta
-    nz = n.new("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value = 0.004
-    nz.inputs["Detail"].default_value = 6.0
-    l.new(geo.outputs["Position"], nz.inputs["Vector"])
-    sube = n.new("ShaderNodeMath")
-    sube.operation = "MULTIPLY_ADD"
-    sube.inputs[1].default_value = 240.0
-    sube.inputs[2].default_value = -60.0
-    l.new(nz.outputs["Fac"], sube.inputs[0])
-    alt = n.new("ShaderNodeMath")
-    alt.operation = "ADD"
-    l.new(sep.outputs["Z"], alt.inputs[0])
-    l.new(sube.outputs[0], alt.inputs[1])
-    mr = n.new("ShaderNodeMapRange")
-    mr.inputs[1].default_value, mr.inputs[2].default_value = 0.0, 2600.0
-    mr.clamp = True
-    l.new(alt.outputs[0], mr.inputs[0])
-    ramp = n.new("ShaderNodeValToRGB")
-    er = ramp.color_ramp.elements
-    er[0].position, er[0].color = 0.0, (0.180, 0.096, 0.022, 1)    # potrero seco al pie
-    er[1].position, er[1].color = 1.0, (0.80, 0.82, 0.86, 1)       # nieve en la cumbre
-    for pos, col in ((0.07, (0.085, 0.100, 0.048, 1)),             # bosque
-                     (0.22, (0.052, 0.068, 0.038, 1)),             # bosque cerrado
-                     (0.42, (0.075, 0.068, 0.062, 1)),             # roca oscura
-                     (0.68, (0.135, 0.125, 0.118, 1)),             # roca y pedregal
-                     (0.88, (0.42, 0.43, 0.46, 1))):               # la primera nieve, en parches
-        ne = ramp.color_ramp.elements.new(pos)
-        ne.color = col
-    l.new(mr.outputs[0], ramp.inputs["Fac"])
-    l.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.88
-    return m
-
-
 def tierra_mat(name="Tierra"):
     """Era y camino: tierra pisada, el único suelo desnudo de la escena."""
     m, n, l = new_mat(name)
@@ -1422,7 +692,7 @@ def caña_trigo(verts, faces, x, y, h, lean, la, esc=1.0, barbas=5):
         faces.append((j2, j2 + 1, j2 + 2))
 
 
-def espiga_suelta(name, mat, h=(0.80, 1.12), esc=1.0):
+def espiga_suelta(name, mat, h=(0.52, 0.76), esc=1.0):
     """Una sola caña, para el trigal de primer plano."""
     verts, faces = [], []
     hh = random.uniform(*h)
@@ -1433,7 +703,7 @@ def espiga_suelta(name, mat, h=(0.80, 1.12), esc=1.0):
     return o
 
 
-def mata_trigo(name, mat, n=14, r=0.17, h=(0.78, 1.12)):
+def mata_trigo(name, mat, n=14, r=0.17, h=(0.50, 0.74)):
     """Un puñado de cañas juntas, como una instancia sola. Es lo que hace rendible la banda
     media: una mata de 14 cañas cuesta un punto de esparcido en vez de catorce."""
     verts, faces = [], []
@@ -1551,6 +821,25 @@ def entrada_d(x, y):
     ax, ay, aw, ah = APRON
     da = math.hypot(max(0.0, abs(x - ax) - aw / 2), max(0.0, abs(y - ay) - ah / 2))
     return min(d, da)
+
+
+# Jardín: el anillo alrededor de la casa. Hasta ahora el trigo llegaba hasta el deck y la casa
+# salía de un trigal sin transición; una casa habitada tiene su pedazo de pasto corto, sus
+# arbustos y el deck despejado. Va **dentro** de la era, entre los muros y el cultivo.
+JARDIN_R = 13.5          # hasta dónde llega el jardín, medido desde el borde de la casa
+
+
+def huella_casa(x, y):
+    """Distancia al rectángulo que ocupa la casa en planta (0 adentro): bajo el piso no crece
+    nada, y el deck tampoco se llena de pasto."""
+    return math.hypot(max(0.0, abs(x - HC.x) - L / 2), max(0.0, abs(y - HC.y) - D / 2))
+
+
+def jardin_d(x, y):
+    """Distancia al jardín (0 adentro): el pasto corto y los arbustos que rodean la casa."""
+    dx = max(0.0, abs(x - HC.x) - L / 2 - 1.0)
+    dy = max(0.0, abs(y - HC.y) - D / 2 - 1.0)
+    return math.hypot(dx, dy) - JARDIN_R
 
 
 # Huerta: cuatro hileras de frutales al oriente de la casa, sobre suelo despejado. Sin despejar
@@ -1719,6 +1008,7 @@ def atributos_campo(g):
         w *= max(0.0, min(1.0, (huella_d(x, y)) / 0.9))             # rodadas del tractor
         w *= max(0.0, min(1.0, (entrada_d(x, y)) / 1.5))            # entrada y explanada
         w *= max(0.0, min(1.0, (huerta_d(x, y)) / 2.0))             # huerta
+        w *= max(0.0, min(1.0, (jardin_d(x, y)) / 3.0))             # jardín de la casa
         # manchones: el trigal no es parejo, hay zonas más ralas (ruido grande y chico)
         w *= 0.55 + 0.45 * max(0.0, min(1.0, 0.5 + 1.4 * noise.noise(Vector((x / 34.0, y / 34.0, 11.0)))))
         w *= 0.75 + 0.25 * max(0.0, min(1.0, 0.5 + 1.2 * noise.noise(Vector((x / 7.0, y / 7.0, 19.0)))))
@@ -1734,8 +1024,14 @@ def atributos_campo(g):
         pisado *= max(0.0, min(1.0, (huella_d(x, y) + 0.6) / 0.8))
         pisado *= max(0.0, min(1.0, (entrada_d(x, y) + 0.3) / 1.0))   # el ripio va pelado
         cerca_casa = max(0.0, min(1.0, (52.0 - math.hypot(x - HC.x, y - HC.y)) / 14.0))
-        g_huerta = 1.0 if huerta_d(x, y) > 0.5 else 1.0               # bajo los frutales sí hay pasto
-        orl.append(max(0.0, min(1.0, pisado * (1.0 - w) * cerca_casa * g_huerta)))
+        borde = pisado * (1.0 - w) * cerca_casa
+        # En el jardín el pasto corto va **completo**, no sólo donde el trigo ralea: es césped
+        # plantado, no maleza. Se descuenta el ripio de la entrada y la huella de la casa, que
+        # si no crece pasto bajo el piso.
+        jar = max(0.0, min(1.0, -jardin_d(x, y) / 2.5))
+        jar *= max(0.0, min(1.0, (entrada_d(x, y) + 0.3) / 1.0))
+        jar *= max(0.0, min(1.0, (huella_casa(x, y) - 0.4) / 1.2))
+        orl.append(max(0.0, min(1.0, max(borde, jar))))
     a = g.data.attributes.new("trigo", "FLOAT", "POINT")
     a.data.foreach_set("value", tr)
     b = g.data.attributes.new("orilla", "FLOAT", "POINT")
@@ -2510,9 +1806,11 @@ def build_context(M):
     for k in range(9):                        # grupo suelto sobre la loma del fondo
         plantar(HC.x + random.uniform(-40, 70), HC.y + 96 + random.uniform(-14, 22))
     build_vecindad(M, coll, plantar, hilera)
-    # ---- el tendido eléctrico sigue el camino de acceso y se va al horizonte
-    tendido(M, [(HC.x + 4.5, HC.y + 16), (HC.x + 7.0, HC.y + 150), (HC.x + 26.0, HC.y + 430),
-                (HC.x + 40.0, HC.y + 900)], coll)
+    # Sin tendido eléctrico. Estaba puesto para dar profundidad —los postes se achican hacia el
+    # horizonte— pero el poste y los cables cruzaban el cuadro justo por encima de la casa y la
+    # revisión pidió sacarlos: en una toma de arquitectura un cable sobre el techo es basura
+    # visual. La profundidad la dan igual las hileras de álamos. La función `tendido()` queda
+    # escrita por si otra casa la necesita.
     # ---- galpones de los vecinos, en potreros de más allá
     galpon(M, HC.x - 268, HC.y + 168, 0.22, coll)
     galpon(M, HC.x + 196, HC.y + 352, -0.35, coll, largo=22.0, ancho=10.0, alto=4.2)
@@ -2592,32 +1890,47 @@ def foliage_mat(name, c1, c2, translucent=0.3):
 #
 # Los valores de acá son **albedos lineales** (lo que pide Blender), no los sRGB medidos: los
 # sRGB de arriba son el color *ya iluminado* por un sol de atardecer.
-CARBON = (0.021, 0.0175, 0.017)      # tabla vertical teñida, el oscuro de la casa
-CARBON2 = (0.013, 0.011, 0.0105)     # la veta más oscura de esa misma tabla
-# Ojo con subir demasiado el albedo de la madera clara: con (0,52 0,35 0,17) la fachada se
-# iba a crema desaturado, porque AgX desatura los claros y una superficie clara bajo sol de
-# atardecer cae justo en esa zona. Medida sobre la foto de Neorigen, la tabla iluminada da
-# sRGB (158, 99, 55) y su p75 (199, 134, 84). Con (0,355 0,224 0,100) el render daba
-# (200, 169, 134): el rojo calzaba pero el verde y el azul se iban, o sea salía pálida y
-# desaturada. Los factores de abajo salen de despejar esa medida contra la foto.
-RUBIA = (0.284, 0.134, 0.040)        # madera clara: fachada vidriada, frontón, cielos
-RUBIA2 = (0.225, 0.100, 0.028)       # su veta
-MIEL = (0.245, 0.120, 0.036)         # deck y piso interior
-MIEL2 = (0.190, 0.088, 0.026)
-NEGRO = (0.012, 0.012, 0.013)        # perfilería y remates
+CARBON = (0.016, 0.0132, 0.0118)     # tabla vertical teñida, el oscuro de la casa
+# El techo va aparte y **más cálido**: con el mismo gris casi neutro del muro medía (17, 33, 46)
+# en el render, o sea azul, porque a esa oscuridad lo que se ve es el cielo reflejado y no la
+# chapa. Subirlo un punto y correrlo al cálido lo devuelve a gris pizarra.
+# Despejado de la medida: con (0,047 0,042 0,038) el techo daba (62, 73, 82) en el render, o
+# sea seguía azul. La luz que le llega es el cielo, que en la cara de arriba viene con B/R ≈
+# 1,6, así que para que salga gris pizarra el albedo tiene que ir al revés con esa misma razón.
+TECHO_C = (0.085, 0.063, 0.045)
+CARBON2 = (0.009, 0.0074, 0.0066)    # la veta más oscura de esa misma tabla
+# Madera clara, al tono de las otras casas Neorigen (Huingán va de 0,50/0,37/0,24 a
+# 0,72/0,56/0,38; Lingue parecido). Una vuelta anterior la dejó en 0,284/0,134/0,040
+# persiguiendo el color de una foto de atardecer, y quedó un café oscuro que no es el de la
+# marca: la revisión pidió volver a los tonos claros de las otras casas. Ojo que subir el
+# albedo sólo funciona con el especular bajo (ver la nota de `mate`): con el especular por
+# defecto una madera clara se va a crema desaturada, que fue lo que llevó a oscurecerla.
+# Y más cálida de lo que uno pondría mirando una muestra: la cara vidriada mira al -Y, o sea
+# al lado opuesto del sol, y la ilumina el cielo. Con (0,50 0,368 0,232) medía (62, 68, 61):
+# gris verdoso, no madera. La luz del cielo llega con B/R ≈ 2,1, así que la tabla necesita esa
+# razón al revés para seguir leyéndose de madera en la sombra.
+RUBIA = (0.520, 0.330, 0.128)        # madera clara: fachada vidriada, frontón, cielos
+RUBIA2 = (0.700, 0.470, 0.215)       # la tabla más clara de la veta
+MIEL = (0.400, 0.245, 0.110)         # deck y piso interior
+MIEL2 = (0.580, 0.390, 0.205)
+# Perfilería: un negro absoluto y mate desaparece contra el vidrio y la ventana se lee sin
+# terminar. Un perfil real es gris grafito y tiene brillo en el canto, que es lo que dibuja el
+# marco contra el paño.
+NEGRO = (0.030, 0.030, 0.032)        # perfilería y remates
 
 
 def materials():
     M = {}
     # techo: junta alzada en el sentido de la pendiente (la cumbrera corre en Y, así que las
     # juntas corren en X). Es el único sitio donde va el nervado metálico.
-    M["techo"] = ribbed_metal("Techo", pitch=0.36, rib=0.035, flank=0.018, axis="X")
+    M["techo"] = ribbed_metal("Techo", pitch=0.36, rib=0.035, flank=0.018, axis="X",
+                              metal=0.06, rough=0.62)
     for nd in M["techo"].node_tree.nodes:
         if nd.bl_idname == "ShaderNodeBsdfPrincipled":
-            nd.inputs["Base Color"].default_value = (*CARBON, 1)
+            nd.inputs["Base Color"].default_value = (*TECHO_C, 1)
     # Especular bajo también acá: con 0,30 el techo medía (18, 35, 49), o sea **azul**, porque
     # lo que se veía era el cielo reflejado y no la chapa. Un techo pintado oscuro refleja poco.
-    mate(M["techo"], spec=0.10, rough=0.72)
+    mate(M["techo"], spec=0.06, rough=0.82)
     # muros: tabla vertical teñida, no chapa. En las fotos la tabla se lee de cerca y es lo que
     # le saca el aire de contenedor metálico.
     M["chapa"] = mate(boards_mat("ChapaNegra", CARBON, CARBON2, "Z", 13.0, bump=0.42),
@@ -2634,7 +1947,7 @@ def materials():
                         spec=0.18, rough=0.70)
     M["vidrio"] = glass_mat()
     M["hormigon"] = mate(principled("Hormigon", (0.30, 0.295, 0.282), 0.85), spec=0.12)
-    M["negro"] = mate(principled("NegroMate", NEGRO, 0.45), spec=0.16, rough=0.55)
+    M["negro"] = mate(principled("NegroMate", NEGRO, 0.45), spec=0.42, rough=0.34)
     M["trigo"] = mate(trigo_mat("Trigo"), spec=0.20)
     M["trigoSeco"] = mate(trigo_mat("TrigoSeco", seco=0.55), spec=0.20)
     M["rastrojo"] = mate(rastrojo_mat(), spec=0.07)
@@ -2688,9 +2001,13 @@ def load_house(M):
     # poses, así que el interior encendido es lo que la salva de leerse como una silueta negra:
     # es la casa habitada al atardecer, que además es la postal que vende el emplazamiento.
     # Son muchas y repartidas porque la casa mide 19,8 m de largo y una sola no la cubre.
-    for x, y, z, p in ((3.0, 5.5, 2.2, 190), (7.0, 5.6, 2.3, 230), (11.5, 5.6, 2.3, 210),
-                       (14.6, 5.4, 2.2, 160), (17.4, 5.6, 2.1, 155), (17.4, 11.0, 2.1, 120),
-                       (6.6, 10.2, 2.2, 120), (11.0, 10.2, 2.2, 120), (1.9, 6.2, 2.1, 120)):
+    # Potencias moderadas. Se subieron en su momento porque la madera oscura se comía la luz,
+    # pero con el forro claro de ahora el interior se quemaba: visto por el ventanal corrido
+    # medía (164, 147, 127) y era lo más claro del cuadro, así que la casa entera se leía
+    # blanca. El interior tiene que **brillar**, no ser la fuente de luz de la foto.
+    for x, y, z, p in ((3.0, 5.5, 2.2, 95), (7.0, 5.6, 2.3, 115), (11.5, 5.6, 2.3, 105),
+                       (14.6, 5.4, 2.2, 80), (17.4, 5.6, 2.1, 78), (17.4, 11.0, 2.1, 60),
+                       (6.6, 10.2, 2.2, 60), (11.0, 10.2, 2.2, 60), (1.9, 6.2, 2.1, 60)):
         bpy.ops.object.light_add(type="AREA", location=(x, y, z))
         lt = bpy.context.object
         lt.data.energy, lt.data.size = p, 1.2
@@ -3014,9 +2331,12 @@ def setup_render():
     sc.view_settings.white_balance_temperature = WB_TEMP
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Medium High Contrast"
-    sc.view_settings.exposure = -0.05    # el trigal a contraluz es oscuro de base, pero con
-                                         # exposición en + la madera clara de la casa se iba
-                                         # a crema: AgX desatura los claros
+    # Exposición. Es la perilla que decide si la madera clara se lee como madera o como crema:
+    # AgX desatura los claros, así que una tabla rubia bajo sol directo con la escena
+    # sobreexpuesta termina blanca, y uno cree que el problema es el color y la oscurece. Pasó
+    # las dos veces. Pero pasarse al otro lado tampoco sirve: con -0,75 la escena entera se
+    # va a crepúsculo y el trigal pierde el dorado. -0,30 es el punto.
+    sc.view_settings.exposure = -0.30
     sc.view_layers[0].use_pass_mist = True
     # bruma atmosférica azulada en compositor (sólo sobre el terreno lejano)
     nt = bpy.data.node_groups.new("Bruma", "CompositorNodeTree")

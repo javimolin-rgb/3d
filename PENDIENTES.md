@@ -244,8 +244,42 @@ Las nuevas son PNG, así que el `plano_<casa>.py` abre la imagen directo en vez 
 - ✅ Follaje más oscuro y menos saturado: un árbol contra un cielo de atardecer es casi una
   silueta, y el verde brillante es lo que lo delata como pegado.
 
+**Quinta vuelta — revisión de Maca en el cronograma** (pieza `bb42e33d`, 2026-12-02):
+
+Sus cuatro comentarios pedían: madera más clara "como las otras Neorigen", techo que se ve azul,
+terminaciones de ventanas y puertas, bajar el pasto, poner jardín, sacar el poste de luz y la
+terraza. Hecho:
+
+- ✅ **Madera más clara**, al tono de las otras casas (Huingán va de 0,50/0,37/0,24 a
+  0,72/0,56/0,38). Y la lección de fondo: lo que hacía ver la madera clara como **crema** no era
+  el color sino la **exposición**. AgX desatura los claros, así que una tabla rubia al sol con la
+  escena sobreexpuesta termina blanca — y uno la oscurece creyendo que es el color. Pasó dos
+  veces. Quedó en −0,30; con −0,75 la escena entera se va a crepúsculo.
+- ✅ **Techo azul**: era `Metallic = 0,55` en `ribbed_metal`. Con metálico alto lo que se ve en
+  una superficie oscura no es el color base sino **el cielo reflejado**, y un techo mira hacia
+  arriba, donde el cielo es azul: medía (62, 73, 82) y duplicarle el rojo al albedo lo dejó en
+  (75, 80, 85). Un techo pintado es dieléctrico. Con `metal = 0,06` quedó en (84, 76, 68).
+  Ojo también: la rugosidad de `ribbed_metal` va **enlazada**, así que fijarla con `mate()`
+  después no hace nada; hay que pasarla por argumento.
+- ✅ **Bajar el pasto**: la caña pasó de 0,78-1,12 m a 0,50-0,76. El deck y la base de la casa
+  estaban tapados.
+- ✅ **Jardín**: anillo de césped corto alrededor de la casa (atributo `orilla` extendido con
+  `jardin_d`), descontando el ripio de la entrada y la huella de la casa.
+- ✅ **Fuera el poste de luz**: se quitó la llamada a `tendido()`; la función queda escrita.
+- 🟡 **Terminaciones de ventanas y puertas**: se cambió la perfilería de negro absoluto mate a
+  gris grafito con brillo en el canto, que es lo que dibuja el marco contra el paño. Falta
+  confirmar con Maca si "terminaciones" se refiere a eso o a **forrar el canto de los vanos**
+  (`forrar_vanos_ventanas()` de `CLAUDE.md`), que es trabajo de geometría.
+
+**Un defecto del archivo que apareció revisando esto**: nueve funciones estaban **definidas tres
+veces** (por reemplazos de texto sin límite al editar el script). Python usa la última, así que
+la `cerros_mat` activa era la **vieja de montaña** y mi versión de campo era código muerto: el
+fondo seguía pintándose por altura con roca y nieve, y se veía parecido sólo porque el relieve
+quedó tan bajo que nunca llegaba a esas cotas. Eliminadas 738 líneas duplicadas; conviene correr
+`grep -n "^def " casa_coihue_3d.py | ... | uniq -c` después de editar el script por script.
+
 **Falta:**
-- 🟠 **El visto bueno del usuario sobre las fotos** (`output/coihue_propuesta/`). Hasta que no
+- 🟠 **El visto bueno sobre las fotos** (`output/coihue_propuesta/`). Hasta que no
   esté, no se renderiza video: `RECETA.md` §0.
 - 🟡 `tools/plano_coihue.py` para la sección 4. La lámina ya está bajada; las constantes salen
   de `tools/calibrar_planta.py` sobre el **último cuadro de s3**, así que no se puede calibrar

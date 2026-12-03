@@ -254,6 +254,36 @@ encima en vez de clavado. En `casa_coihue_3d.py` lo resuelve `suelo(x, y)`, que 
 altura del suelo *visible* según qué malla cubre ese punto, y es la que usa todo lo que se
 planta.
 
+### Tres perillas que engañan: especular, metálico y exposición
+
+Las tres producen el mismo síntoma —**cambiar el color base no cambia el render**— y las tres se
+diagnostican mal como "problema de color":
+
+- **`Specular IOR Level`** (0,5 por defecto) se come el color de las superficies oscuras y mates.
+- **`Metallic`** hace que lo que se vea sea el **entorno reflejado** y no el color base. En
+  Coihue el techo salía azul con `Metallic = 0,55`: miraba al cielo. Duplicarle el rojo al
+  albedo no lo movió; bajar el metálico a 0,06 sí. Un techo pintado es un dieléctrico.
+- **La exposición**, con AgX, desatura los claros. Una madera clara al sol con la escena
+  sobreexpuesta sale **crema**, y la tentación es oscurecer el color — que fue justo lo que el
+  cliente pidió revertir. La perilla correcta es la exposición.
+
+Y una trampa de `ribbed_metal`: su rugosidad va **enlazada** a un nodo de ruido, así que fijarla
+después con `mate()` no hace nada. Hay que pasarla por argumento.
+
+### Editar el script por script: cuidado con los duplicados
+
+Varias de estas escenas se editan con reemplazos de texto desde Python. `str.replace` sin `count`
+reemplaza **todas** las ocurrencias, y una inserción tipo `s.replace(ancla, nuevo + ancla)` sobre
+un ancla repetida duplica bloques enteros. En Coihue terminaron **nueve funciones definidas tres
+veces** (738 líneas). Python se queda con la última, así que una corrección hecha por índice de
+slice —que toca la primera— queda como **código muerto**: la `cerros_mat` de campo no se estaba
+usando y el fondo seguía pintándose con la versión vieja de montaña. Después de editar un script
+así, vale la pena comprobarlo:
+
+```bash
+grep -n "^def \|^class " casa_<nombre>_3d.py | awk '{print $2}' | sed 's/(.*//' | sort | uniq -c | awk '$1>1'
+```
+
 ### Materiales procedurales
 
 Nada de texturas planas: `boards_mat` (tablas con veta y bump), `ribbed_metal` (techo nervado por
