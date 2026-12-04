@@ -344,14 +344,30 @@ paño del **borde real** de la cubierta: junta las caras inclinadas que miran ha
 sus aristas de contorno (las que pertenecen a una sola de ellas) y cuelga de cada una. Así sigue
 los dos faldones y los dos aguilones sin suponer pendientes ni cotas. Son 144 aristas.
 
-⚠️ **Lo que falta y no se puede resolver adivinando**: en los renders oficiales uno de los
-extremos de la casa va **entero de tabla negra**, y en el STL ese volumen **no existe como masa
-distinta**. Se comprobó: el perfil de altura del casco es un dos aguas limpio con la cumbrera en
-x = 7,5 y los dos aleros a z ≈ 3,0, sin escalón; la línea de fachada tampoco tiene retranqueo; y
-el tubo de la chimenea, que en el render está sobre el volumen negro, en el STL está al centro
-(x = 9,5). O sea, **el STL entregado es otra configuración del modelo que la de los renders del
-sitio**. Pintar de negro un extremo elegido a ojo tiene 50 % de probabilidad de quedar al revés,
-que es justo lo que ya se corrigió una vez: hay que preguntar cuál extremo es.
+**Novena vuelta — la lámina de dos caras y el sol alto:**
+
+El cliente mandó una lámina que muestra el modelo **por delante y por detrás**, que es lo que
+faltaba para repartir el negro sin adivinar:
+
+- **Madera**: la fachada vidriada (−Y) y el testero de oriente.
+- **Tabla negra**: la cara de servicio (+Y) y el testero de poniente.
+- **Negro siempre**: cubierta, faja del alero y perfilería.
+
+Lo hace `pintar_negro()`, que sólo toca caras **verticales y exteriores** y las reconoce por el
+material que el extractor ya les puso, así que no se mete con el muro interior (que se ve por el
+ventanal) ni con la cubierta. Las dos constantes `NEGRO_X` (hasta dónde llega el testero negro)
+y `NEGRO_Y` (desde dónde empieza la cara de servicio) son lo único que hay que tocar si el
+testero negro resultara ser el otro: la geometría no distingue una cara de otra, así que el
+reparto va declarado en el script y no deducido.
+
+- ✅ **Sol más alto y menos de lado.** Los cinco HDRI de campo son de sol bajo (1 a 13°), que es
+  lo que encendía las espigas a contraluz pero también lo que generaba sombras larguísimas y
+  mucho contraste. Se pasó al cielo de día de Casa Lingue (`--hdri dia`, 59,5° de elevación,
+  azimut 160°): luz pareja, sombras cortas y las dos caras largas de la casa legibles. Los
+  cinco de atardecer siguen disponibles por `--hdri`.
+- ⚠️ El cambio de cielo **obliga a recalibrar la madera**: el albedo estaba sobresaturado para
+  compensar el cielo azul del sol bajo (el azul bajó hasta 0,031) y con luz neutra salía
+  naranja. Quedó en (0,300 0,160 0,072).
 
 **Falta:**
 - 🟠 **El visto bueno sobre las fotos** (`output/coihue_propuesta/`). Hasta que no

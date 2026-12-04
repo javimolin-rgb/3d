@@ -234,7 +234,14 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   lo primero que marcó el cliente. Los valores se miden sobre los **renders oficiales del
   propio modelo** en `neorigen.cl/modelo-<casa>`, no sobre fotos de otras casas: el STL no trae
   color (atributo de color en cero) y adivinarlo de otra foto costó cuatro vueltas.
-  `build_alero_negro()` construye la faja negra del borde del techo, que el STL no trae.
+  `build_alero_negro()` construye la faja negra del borde del techo, que el STL no trae, y
+  `pintar_negro()` reparte la tabla negra: cara de servicio (+Y) y testero de poniente negros,
+  fachada vidriada y testero de oriente en madera. Ese reparto **no se deduce de la geometría**
+  —no hay nada que distinga una cara de otra— así que va declarado en `NEGRO_X` y `NEGRO_Y`.
+  **Sol**: va con `--hdri dia` (59,5° de elevación). Los cinco HDRI de campo son de sol bajo y
+  daban sombras larguísimas; el cliente pidió el sol más alto y menos de lado. Ojo que cambiar
+  de cielo obliga a recalibrar la madera: el albedo afinado contra un cielo azul de sol bajo
+  sale naranja con luz neutra.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
   Poly Haven con `tools/get_assets_playa.sh`). Recorrido de dron por secciones (`SECCIONES` en el script):
   `setsid nohup tools/render_huingan.sh s1 [s2 ...] &` (cuadros en `frames_huingan/<sección>/`, avance en

@@ -48,7 +48,7 @@ from mathutils import Vector, noise
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 opts = {"vista": "izq", "out": "//cuadro.png", "res": "720x1280", "samples": "32", "still": "1",
         "wb": "6500", "save": None, "dof": "1", "tramo": "s1",
-        "trigo": "1.0", "viento": "1.0", "hdri": "lonely_road_afternoon",
+        "trigo": "1.0", "viento": "1.0", "hdri": "dia",
         # --sin_casa 1 arma el paisaje sin cargar el STL: sirve para iterar el trigal, que es lo
         # que más se ajusta, sin pagar 1,77 M de triángulos en cada prueba.
         "sin_casa": "0", "auditar": None}
@@ -59,28 +59,33 @@ random.seed(11)
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CASA = os.path.join(ROOT, "assets", "coihue", "casa.blend")
 CAMPO = os.path.join(ROOT, "assets", "campo", "pastos_botaniq.blend")
-HDRI = os.path.join(ROOT, "assets", "hdri", "campo", opts["hdri"] + "_2k.exr")  # CC0 Poly Haven
-# Medidos con tools/medir_sol_hdri.py sobre los cinco candidatos de campo que baja
-# tools/get_assets_hdri.sh campo:
-#   lonely_road_afternoon  U=0.6001  elev  9.1   camino rural, granja, sol fuerte  <- elegido
+# Cielos disponibles. Los cinco de campo son de **sol bajo** (1 a 13° de elevación), que es lo
+# que enciende las espigas a contraluz, pero también lo que genera sombras larguísimas y mucho
+# contraste entre la cara soleada y la de sombra. La revisión pidió el sol **más arriba y no tan
+# de lado, para que no se generen tantas luces y sombras**, y para eso el único cielo con sol
+# alto que hay en el repo es el de día de Casa Lingue, a 59,5°.
+#   dia                    U=0.4983  elev 59.5   cielo de día (ambientCG), el de Lingue  <- elegido
+#   lonely_road_afternoon  U=0.6001  elev  9.1   camino rural, sol fuerte de atardecer
 #   rolling_hills          U=0.6001  elev  9.1   pasto seco de loma
 #   mealie_road            U=0.1544  elev  7.0   maizal, el sol más fuerte de los cinco
 #   spaichingen_hill       U=0.6001  elev 12.9   campo con árbol, algo más alto
-#   bloem_field_sunrise    U=0.6003  elev  1.1   el sol en el horizonte: deja la casa en silueta
-# Se eligió lonely_road_afternoon: a 9,1° el sol pasa **por entre** las espigas en vez de caer
-# sobre ellas, que es lo que enciende las barbas, y su carácter (camino de tierra, campo de
-# cultivo) es el del emplazamiento. A 1,1° la casa queda en silueta y no se lee la arquitectura.
-SOLES = {"lonely_road_afternoon": (0.6001, 9.1), "rolling_hills": (0.6001, 9.1),
+#   bloem_field_sunrise    U=0.6003  elev  1.1   el sol en el horizonte: la casa en silueta
+SOLES = {"dia": (0.4983, 59.5),
+         "lonely_road_afternoon": (0.6001, 9.1), "rolling_hills": (0.6001, 9.1),
          "mealie_road": (0.1544, 7.0), "spaichingen_hill": (0.6001, 12.9),
          "bloem_field_sunrise": (0.6003, 1.1)}
-HDRI_SUN_U, SUN_ELEV = SOLES.get(opts["hdri"], (0.6001, 9.1))
+if opts["hdri"] == "dia":
+    HDRI = os.path.join(ROOT, "assets", "cielo", "DaySkyHDRI065A_2K_HDR.exr")   # ambientCG, CC0
+else:
+    HDRI = os.path.join(ROOT, "assets", "hdri", "campo", opts["hdri"] + "_2k.exr")  # Poly Haven
+HDRI_SUN_U, SUN_ELEV = SOLES.get(opts["hdri"], (0.4983, 59.5))
 SKY_GAIN = 0.06              # brillo del cielo físico (horizonte) para empatar con el HDRI
 AMBIENTE = 1.00              # cuánto del cielo ilumina (lo que ve la cámara no cambia)
-# El azimut se mide desde +Y hacia +X. El frente vidriado mira a -Y. Acá, al revés que en Peumo,
-# el sol va **detrás del trigo que mira la cámara**: las tomas principales se plantan frente al
-# ventanal (-Y) y el sol a 35° las deja con el trigal a contraluz entre la cámara y la casa, que
-# es el efecto que pide el enganche. La casa igual recibe luz de refilón en su cara larga.
-SUN_AZ = 35.0
+# El azimut se mide desde +Y hacia +X. El frente vidriado mira a -Y. Con el sol alto el azimut
+# pesa mucho menos, pero igual se corre al hemisferio del frente para que la cara vidriada
+# reciba luz en vez de quedar siempre en sombra: a 160° entra algo escorado, lo justo para que
+# el volumen se lea y las sombras caigan cortas hacia atrás.
+SUN_AZ = 160.0
 WB_TEMP = float(opts["wb"])
 # ---- cotas de la casa (las escribe tools/extraer_coihue_stl.py al convertir el STL)
 L, D = 19.81, 13.76          # ancho y fondo del casco (terraza + caja + porche)
@@ -1973,6 +1978,55 @@ def forrar_vanos_ventanas(M):
 TERRAZA = (8.60, 16.20, 12.95, 16.30)      # x0, x1, y0, y1
 
 
+# Reparto de tabla negra y tabla de madera en la envolvente, leído de la lámina de dos caras
+# del cliente (la que muestra el modelo por delante y por detrás):
+#   - la fachada vidriada (-Y) y el testero de oriente van en **madera**;
+#   - la cara de servicio (+Y) y el testero de poniente van en **tabla negra**;
+#   - la cubierta, la faja del alero y la perfilería, negras siempre.
+# Las dos constantes son lo único que hay que tocar si el testero negro resulta ser el otro:
+# NEGRO_X marca hasta qué x llega el testero negro y NEGRO_Y desde qué y empieza la cara de
+# servicio. El extractor no puede deducir esto —no hay nada en la geometría que distinga una
+# cara de otra— así que va acá, declarado.
+NEGRO_X = 3.60       # el testero de poniente, de x = 0 hasta acá, va negro
+NEGRO_Y = 12.50      # de esta y hacia atrás (la cara de servicio) va negro
+
+
+def pintar_negro(casa, M):
+    """Pinta de tabla negra las zonas de la envolvente que van negras en el modelo.
+
+    Sólo toca caras **verticales y exteriores**, y las reconoce por el material que ya tienen:
+    las que el extractor dejó como revestimiento o como fachada. Así no se mete con el muro
+    interior (que se ve por el ventanal), ni con la cubierta, ni con el cielo del alero.
+    """
+    casco = next((o for o in casa.objects if "Casco" in o.name), None)
+    if casco is None:
+        return 0
+    envolvente = {M["chapa"].name, M["fachada"].name}
+    idx_negro = None
+    for i, sl in enumerate(casco.material_slots):
+        if sl.material is M["cielo"]:
+            idx_negro = i
+            break
+    if idx_negro is None:
+        casco.data.materials.append(M["cielo"])
+        idx_negro = len(casco.data.materials) - 1
+    n = 0
+    for f in casco.data.polygons:
+        sl = casco.material_slots[f.material_index].material
+        if sl is None or sl.name not in envolvente:
+            continue
+        if abs(f.normal.z) > 0.35:
+            continue
+        c = f.center
+        if c.y > NEGRO_Y or c.x < NEGRO_X:
+            f.material_index = idx_negro
+            n += 1
+    casco.data.update()
+    print("envolvente: %d caras pasadas a tabla negra (testero x < %.1f y cara de servicio y > %.1f)"
+          % (n, NEGRO_X, NEGRO_Y))
+    return n
+
+
 def build_alero_negro(M, alto=0.30, sale=0.02):
     """Construye la **banda negra del alero**: una faja vertical colgando del borde del techo.
 
@@ -2246,10 +2300,10 @@ CARBON2 = (0.009, 0.0074, 0.0066)    # la veta más oscura de esa misma tabla
 #
 # Y ojo: el albedo no se puede leer de la foto tal cual. Hay que despejarlo contra lo que el
 # render propio está dando, porque el especular pone un piso que no depende del color.
-RUBIA = (0.330, 0.137, 0.031)        # madera de la fachada: tabla vertical, marrón medio
-RUBIA2 = (0.418, 0.185, 0.049)       # la tabla más clara de la veta
-MIEL = (0.255, 0.130, 0.052)         # deck y piso interior (foto: 108, 77, 56)
-MIEL2 = (0.355, 0.196, 0.082)
+RUBIA = (0.300, 0.160, 0.072)        # madera de la fachada: tabla vertical, marrón medio
+RUBIA2 = (0.400, 0.235, 0.115)       # la tabla más clara de la veta
+MIEL = (0.235, 0.135, 0.070)         # deck y piso interior (foto: 108, 77, 56)
+MIEL2 = (0.330, 0.200, 0.112)
 # Perfilería: un negro absoluto y mate desaparece contra el vidrio y la ventana se lee sin
 # terminar. Un perfil real es gris grafito y tiene brillo en el canto, que es lo que dibuja el
 # marco contra el paño.
@@ -3186,6 +3240,7 @@ def main():
         # el borde y deja un marco pálido alrededor de cada paño.
         forrar_vanos_ventanas(M)
         build_terraza_acceso(M)
+        pintar_negro(casa, M)
         build_alero_negro(M)
     cerca, media, lejos = build_landscape(M)
     build_trigal(M, cerca)
