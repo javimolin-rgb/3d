@@ -226,7 +226,12 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   Tiene el corte de s3 correcto (sólo rayos de cámara), las hojas de puerta cerradas sobre su
   bisagra (`cerrar_puertas()`) y el canto de los vanos forrado (`forrar_vanos_ventanas()`,
   portada de `casa_roble_3d.py`), que es lo que hace que las ventanas se lean como ventanas y
-  no como huecos. Reja de madera del jardín con `reja_madera()`.
+  no como huecos. Reja de madera del jardín con `reja_madera()` y terraza de acceso con
+  `build_terraza_acceso()`.
+  **Paleta de la envolvente**: madera clara en la fachada, alero y marcos negros. Ojo que el
+  extractor llama `chapa` a la envolvente vertical —es un nombre heredado, no un material—: ahí
+  va la madera, y lo oscuro va en el alero (`cielo`) y la perfilería. Tenerlo al revés fue lo
+  primero que marcó el cliente.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
   Poly Haven con `tools/get_assets_playa.sh`). Recorrido de dron por secciones (`SECCIONES` en el script):
   `setsid nohup tools/render_huingan.sh s1 [s2 ...] &` (cuadros en `frames_huingan/<sección>/`, avance en

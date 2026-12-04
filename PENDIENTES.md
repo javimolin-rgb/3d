@@ -288,6 +288,28 @@ fondo seguía pintándose por altura con roca y nieve, y se veía parecido sólo
 quedó tan bajo que nunca llegaba a esas cotas. Eliminadas 738 líneas duplicadas; conviene correr
 `grep -n "^def " casa_coihue_3d.py | ... | uniq -c` después de editar el script por script.
 
+**Sexta vuelta — segunda revisión de Maca** (cronograma, 2026-12-04):
+
+- ✅ **Los colores estaban al revés.** Lo que pidió, textual: *"marcos negros, alero negro y
+  madera en fachada. Está al revés en los renders"*. Y tenía razón: el extractor llama `chapa`
+  a la envolvente vertical —que es casi todo lo que se ve de la casa— y ahí iba el revestimiento
+  oscuro, mientras la madera clara iba en el cielo del alero. Ahora la envolvente es **madera
+  clara** y el alero y los marcos van **negros**. El nombre `chapa` quedó porque viene del
+  extractor, pero el material es madera.
+- ✅ **"Que no se vea la casa verde."** La fachada en sombra medía (52, 53, 35), con el verde
+  por encima del rojo: la ilumina el cielo, que es azul, y la madera no tenía rojo suficiente
+  para sostener el tono. Con el albedo despejado contra la foto del sitio quedó en (63, 50, 11)
+  al sol y (171, 132, 93) a plena luz, contra el objetivo (199, 134, 84).
+- ✅ **"Sacar un palo alto que está en el pasto."** No era un poste: era **una hoja de puerta**
+  que mi `cerrar_puertas()` mandaba a 3,5 m detrás de la casa. El error era de índice: el pivote
+  de giro decía `cen[1 - eje]`, que para una hoja delgada en Y toma la **x** como coordenada y.
+  Corregido a `cen[eje]`, y además se agregó la condición de que una hoja cerrada tiene que
+  quedar dentro de la huella de la casa.
+- ✅ **Terraza de acceso** (`build_terraza_acceso()`): 7,6 × 3,4 m con faldón oscuro, pilares y
+  dos peldaños, en vez de la escalera de 2,6 × 0,78 que trae el modelo. Es lo que aclaró en el
+  hilo —*"no muebles, terraza más amplia que esa escalera, para que tuviera entrada"*—, y la
+  misma operación que `build_acceso()` de Casa Roble.
+
 **Falta:**
 - 🟠 **El visto bueno sobre las fotos** (`output/coihue_propuesta/`). Hasta que no
   esté, no se renderiza video: `RECETA.md` §0.

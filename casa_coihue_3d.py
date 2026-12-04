@@ -830,9 +830,13 @@ JARDIN_R = 13.5          # hasta dónde llega el jardín, medido desde el borde 
 
 
 def huella_casa(x, y):
-    """Distancia al rectángulo que ocupa la casa en planta (0 adentro): bajo el piso no crece
-    nada, y el deck tampoco se llena de pasto."""
-    return math.hypot(max(0.0, abs(x - HC.x) - L / 2), max(0.0, abs(y - HC.y) - D / 2))
+    """Distancia a lo que ocupa la casa en planta (0 adentro): la caja del edificio **y la
+    terraza de acceso**. Bajo el piso no crece nada, y la tarima tampoco se llena de pasto."""
+    d = math.hypot(max(0.0, abs(x - HC.x) - L / 2), max(0.0, abs(y - HC.y) - D / 2))
+    tx0, tx1, ty0, ty1 = TERRAZA
+    dt = math.hypot(max(0.0, abs(x - (tx0 + tx1) / 2) - (tx1 - tx0) / 2),
+                    max(0.0, abs(y - (ty0 + ty1) / 2) - (ty1 - ty0) / 2))
+    return min(d, dt)
 
 
 def jardin_d(x, y):
@@ -1962,6 +1966,51 @@ def forrar_vanos_ventanas(M):
     return coll
 
 
+# Terraza de acceso. Lo que el modelo trae en el porche es una escalera de 2,6 x 0,78 m, y la
+# revisión pidió explícitamente **no muebles sino una terraza más amplia que esa escalera, para
+# que tuviera "entrada"**. Es la misma operación que hizo Casa Roble en `build_acceso()`:
+# alargar la plataforma hacia afuera con su faldón y una escalera nueva al borde.
+TERRAZA = (8.60, 16.20, 12.95, 16.30)      # x0, x1, y0, y1
+
+
+def build_terraza_acceso(M):
+    """Plataforma de acceso delante del porche: tarima, faldón y dos peldaños.
+
+    Va al nivel del piso terminado y sale 3,3 m del muro, con 7,6 m de frente: lo justo para
+    que la puerta tenga un lugar donde llegar en vez de una escalera de un metro pegada a la
+    fachada. El faldón perimetral va oscuro, del mismo tono que el alero, para que la tarima se
+    lea como una pieza y no como una plancha flotando.
+    """
+    coll = bpy.data.collections.new("TerrazaAcceso")
+    bpy.context.scene.collection.children.link(coll)
+    x0, x1, y0, y1 = TERRAZA
+    z = PISO
+    piezas = [
+        box("TarimaAcceso", x0, x1, y0, y1, z - 0.06, z, M["deck"]),            # el entablado
+        box("FaldonAccFrente", x0 - 0.04, x1 + 0.04, y1 - 0.04, y1 + 0.04, z - 0.30, z, M["cielo"]),
+        box("FaldonAccIzq", x0 - 0.04, x0 + 0.04, y0, y1 + 0.04, z - 0.30, z, M["cielo"]),
+        box("FaldonAccDer", x1 - 0.04, x1 + 0.04, y0, y1 + 0.04, z - 0.30, z, M["cielo"]),
+    ]
+    # pilares cortos: la tarima no puede quedar flotando sobre el ripio
+    for px in (x0 + 0.6, (x0 + x1) / 2, x1 - 0.6):
+        for py in (y0 + 0.5, y1 - 0.5):
+            piezas.append(box("PilarAcc", px - 0.09, px + 0.09, py - 0.09, py + 0.09,
+                              suelo(px, py) - 0.05, z - 0.28, M["negro"]))
+    # dos peldaños al frente, centrados en la puerta
+    cx = 12.6
+    for k, (ha, hb) in enumerate(((0.22, 0.34), (0.08, 0.22))):
+        yy0 = y1 + 0.04 + k * 0.34
+        piezas.append(box("PeldanoAcc%d" % k, cx - 1.45, cx + 1.45, yy0, yy0 + 0.34,
+                          hb - 0.06, hb, M["deck"]))
+        piezas.append(box("ContraPeldano%d" % k, cx - 1.45, cx + 1.45, yy0 + 0.30, yy0 + 0.34,
+                          0.0, hb, M["cielo"]))
+    for o in piezas:
+        bpy.context.scene.collection.objects.unlink(o)
+        coll.objects.link(o)
+    print("terraza de acceso: %.1f x %.1f m (%d piezas)" % (x1 - x0, y1 - y0, len(piezas)))
+    return coll
+
+
 def build_context(M):
     """Lo que hay alrededor: cercos de deslinde, hileras de álamos, fardos y un galpón lejos.
     Sin esto la casa flota en una alfombra dorada (RECETA.md §3, 'contexto lejano')."""
@@ -2130,10 +2179,16 @@ CARBON2 = (0.009, 0.0074, 0.0066)    # la veta más oscura de esa misma tabla
 # al lado opuesto del sol, y la ilumina el cielo. Con (0,50 0,368 0,232) medía (62, 68, 61):
 # gris verdoso, no madera. La luz del cielo llega con B/R ≈ 2,1, así que la tabla necesita esa
 # razón al revés para seguir leyéndose de madera en la sombra.
-RUBIA = (0.520, 0.330, 0.128)        # madera clara: fachada vidriada, frontón, cielos
-RUBIA2 = (0.700, 0.470, 0.215)       # la tabla más clara de la veta
-MIEL = (0.400, 0.245, 0.110)         # deck y piso interior
-MIEL2 = (0.580, 0.390, 0.205)
+# Despejado de la medida contra la foto del sitio: con (0,520 0,330 0,128) la fachada al sol
+# daba (162, 139, 112) donde la foto da (199, 134, 84). El rojo casi calzaba, pero el verde y
+# el azul quedaban muy arriba: por eso leía **rosado de estuco** en vez de madera, y en sombra
+# —donde la ilumina el cielo— el verde se ponía por encima del rojo y la casa se veía **verde**,
+# que es lo que marcó la revisión. La madera necesita el rojo alto y el azul bajo para
+# sostener el tono bajo las dos luces.
+RUBIA = (0.600, 0.318, 0.088)        # madera clara: fachada, frontón
+RUBIA2 = (0.760, 0.430, 0.140)       # la tabla más clara de la veta
+MIEL = (0.430, 0.215, 0.072)         # deck y piso interior
+MIEL2 = (0.600, 0.330, 0.125)
 # Perfilería: un negro absoluto y mate desaparece contra el vidrio y la ventana se lee sin
 # terminar. Un perfil real es gris grafito y tiene brillo en el canto, que es lo que dibuja el
 # marco contra el paño.
@@ -2152,14 +2207,24 @@ def materials():
     # Especular bajo también acá: con 0,30 el techo medía (18, 35, 49), o sea **azul**, porque
     # lo que se veía era el cielo reflejado y no la chapa. Un techo pintado oscuro refleja poco.
     mate(M["techo"], spec=0.06, rough=0.82)
-    # muros: tabla vertical teñida, no chapa. En las fotos la tabla se lee de cerca y es lo que
-    # le saca el aire de contenedor metálico.
-    M["chapa"] = mate(boards_mat("ChapaNegra", CARBON, CARBON2, "Z", 13.0, bump=0.42),
-                      spec=0.10, rough=0.86)      # tabla teñida: mate de verdad
+    # ---- El reparto de materiales de la envolvente, corregido en la revisión del 4-dic: estaba
+    # **al revés**. Lo que pidió el cliente, que es como son las casas de verdad (y como se ve
+    # en las fotos del sitio): **madera clara en la fachada, alero negro y marcos negros**. Antes
+    # iba el revestimiento oscuro en los muros y la madera clara en el cielo del alero, o sea
+    # exactamente lo contrario.
+    #
+    # `chapa` es el nombre que el extractor le da a la envolvente vertical, no un material: es
+    # la mayor parte de lo que se ve de la casa, así que es **la fachada de madera**.
+    # Especular bajo también en la madera clara: con 0,20 el azul del paño soleado no bajaba de
+    # 107 por más que se le cortara el albedo (de 0,078 a 0,047 no movió nada), porque lo que
+    # se veía ahí era el cielo reflejado. Con 0,07 el color base vuelve a mandar.
+    M["chapa"] = mate(boards_mat("ChapaNegra", RUBIA, RUBIA2, "Z", 13.0, bump=0.30),
+                      spec=0.07, rough=0.74)      # tabla vertical clara: la fachada
     M["fachada"] = mate(boards_mat("MaderaFachada", RUBIA, RUBIA2, "Z", 12.0, bump=0.26),
-                        spec=0.22, rough=0.66)
-    M["cielo"] = mate(boards_mat("MaderaCielo", RUBIA, RUBIA2, "X", 10.0, bump=0.16),
-                      spec=0.22, rough=0.64)
+                        spec=0.07, rough=0.72)
+    # el alero: negro por debajo, que es lo que recorta la sombra del volado contra la fachada
+    M["cielo"] = mate(boards_mat("MaderaCielo", CARBON, CARBON2, "X", 10.0, bump=0.16),
+                      spec=0.12, rough=0.80)
     M["deck"] = mate(boards_mat("Deck", MIEL, MIEL2, "Y", 7.0, bump=0.32), spec=0.25, rough=0.62)
     M["piso"] = mate(boards_mat("PisoInterior", MIEL, MIEL2, "Y", 8.0, bump=0.12),
                      spec=0.35, rough=0.42)     # el piso sí es lo más brillante de la casa
@@ -2391,6 +2456,16 @@ def cerrar_puertas(casa):
                 # al girar 90°, la hoja pasa a ocupar el plano (1-eje) = b, extendida en 'eje'
                 c0 = min(cen[eje], cen[eje] + sg * ancho)
                 c1 = max(cen[eje], cen[eje] + sg * ancho)
+                # Una hoja cerrada tiene que quedar **dentro de la casa**. Sin esta condición
+                # el criterio de las jambas podía elegir un plano del porche y dejar la hoja
+                # plantada en el pasto, tres metros y medio detrás de la fachada: en el render
+                # se veía como un palo blanco al costado de la casa y la revisión lo marcó dos
+                # veces ("sacar un palo alto que está en el pasto").
+                nc = [cen[0], cen[1]]
+                nc[eje] = (c0 + c1) / 2
+                nc[1 - eje] = b
+                if not (-0.3 < nc[0] < L + 0.3 and -0.3 < nc[1] < D + 0.3):
+                    continue
                 h = jambas(1 - eje, b, c0, c1, z0, z1)
                 if h is not None and h < mejor_h:
                     mejor, mejor_h = (b, sg), h
@@ -2398,7 +2473,12 @@ def cerrar_puertas(casa):
             dudosas += 1
             continue
         b, sg = mejor
-        pivote = (cen[eje], b) if eje == 0 else (b, cen[1 - eje])
+        # Ojo con el índice: el pivote es (plano de la hoja, canto de la bisagra). Para una hoja
+        # delgada en X eso es (cen[0], b); para una delgada en Y es (b, cen[1]). Acá decía
+        # `cen[1 - eje]`, que para eje = 1 da cen[0] —la **x**— usada como coordenada y: la hoja
+        # salía girada sobre un punto que no era su bisagra y terminaba clavada en el pasto,
+        # tres metros detrás de la casa. Es el "palo alto" que marcó la revisión.
+        pivote = (cen[eje], b) if eje == 0 else (b, cen[eje])
         for i in grupo:                               # giro de 90° alrededor del canto
             x, y, z = co[i]
             if eje == 0:          # hoja delgada en X, abierta a lo largo de Y -> pasa a Y = b
@@ -2563,8 +2643,8 @@ def setup_render():
     # AgX desatura los claros, así que una tabla rubia bajo sol directo con la escena
     # sobreexpuesta termina blanca, y uno cree que el problema es el color y la oscurece. Pasó
     # las dos veces. Pero pasarse al otro lado tampoco sirve: con -0,75 la escena entera se
-    # va a crepúsculo y el trigal pierde el dorado. -0,30 es el punto.
-    sc.view_settings.exposure = -0.30
+    # va a crepúsculo y el trigal pierde el dorado.
+    sc.view_settings.exposure = -0.15
     sc.view_layers[0].use_pass_mist = True
     # bruma atmosférica azulada en compositor (sólo sobre el terreno lejano)
     nt = bpy.data.node_groups.new("Bruma", "CompositorNodeTree")
@@ -3044,6 +3124,7 @@ def main():
         # ventana y no como un hueco: sin esto el revestimiento claro del interior asoma por
         # el borde y deja un marco pálido alrededor de cada paño.
         forrar_vanos_ventanas(M)
+        build_terraza_acceso(M)
     cerca, media, lejos = build_landscape(M)
     build_trigal(M, cerca)
     build_context(M)
