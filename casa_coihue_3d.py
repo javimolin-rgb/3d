@@ -2179,16 +2179,19 @@ CARBON2 = (0.009, 0.0074, 0.0066)    # la veta más oscura de esa misma tabla
 # al lado opuesto del sol, y la ilumina el cielo. Con (0,50 0,368 0,232) medía (62, 68, 61):
 # gris verdoso, no madera. La luz del cielo llega con B/R ≈ 2,1, así que la tabla necesita esa
 # razón al revés para seguir leyéndose de madera en la sombra.
-# Despejado de la medida contra la foto del sitio: con (0,520 0,330 0,128) la fachada al sol
-# daba (162, 139, 112) donde la foto da (199, 134, 84). El rojo casi calzaba, pero el verde y
-# el azul quedaban muy arriba: por eso leía **rosado de estuco** en vez de madera, y en sombra
-# —donde la ilumina el cielo— el verde se ponía por encima del rojo y la casa se veía **verde**,
-# que es lo que marcó la revisión. La madera necesita el rojo alto y el azul bajo para
-# sostener el tono bajo las dos luces.
-RUBIA = (0.600, 0.318, 0.088)        # madera clara: fachada, frontón
-RUBIA2 = (0.760, 0.430, 0.140)       # la tabla más clara de la veta
-MIEL = (0.430, 0.215, 0.072)         # deck y piso interior
-MIEL2 = (0.600, 0.330, 0.125)
+# Medido sobre **los renders oficiales de Casa Coihue** (neorigen.cl/modelo-coihue), que es la
+# referencia buena: ahí el revestimiento da sRGB (130, 90, 57), un marrón medio cálido de tabla
+# vertical. Las vueltas anteriores lo sacaron de fotos de atardecer de otros modelos y quedó
+# muy claro —el cliente lo dijo derecho: "la casa no es tan blanca, fíjate cómo viene en el
+# modelo"—. Los valores de abajo salen de despejar (171, 132, 93), que era lo que daba, contra
+# esos (130, 90, 57).
+#
+# Y ojo: el albedo no se puede leer de la foto tal cual. Hay que despejarlo contra lo que el
+# render propio está dando, porque el especular pone un piso que no depende del color.
+RUBIA = (0.330, 0.137, 0.031)        # madera de la fachada: tabla vertical, marrón medio
+RUBIA2 = (0.418, 0.185, 0.049)       # la tabla más clara de la veta
+MIEL = (0.255, 0.130, 0.052)         # deck y piso interior (foto: 108, 77, 56)
+MIEL2 = (0.355, 0.196, 0.082)
 # Perfilería: un negro absoluto y mate desaparece contra el vidrio y la ventana se lee sin
 # terminar. Un perfil real es gris grafito y tiene brillo en el canto, que es lo que dibuja el
 # marco contra el paño.
@@ -2644,7 +2647,7 @@ def setup_render():
     # sobreexpuesta termina blanca, y uno cree que el problema es el color y la oscurece. Pasó
     # las dos veces. Pero pasarse al otro lado tampoco sirve: con -0,75 la escena entera se
     # va a crepúsculo y el trigal pierde el dorado.
-    sc.view_settings.exposure = -0.15
+    sc.view_settings.exposure = -0.35
     sc.view_layers[0].use_pass_mist = True
     # bruma atmosférica azulada en compositor (sólo sobre el terreno lejano)
     nt = bpy.data.node_groups.new("Bruma", "CompositorNodeTree")

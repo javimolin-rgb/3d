@@ -281,6 +281,23 @@ casa deje de verse puesta en medio del campo. Va por dentro de la órbita del dr
 en cuadro, y con la madera más gris que la de la casa: una reja que calza exacto con el
 revestimiento se ve de catálogo.
 
+### El color de la casa sale del render oficial del modelo, no de cualquier foto
+
+El STL **no trae color**: un STL binario puede guardar color por cara en los 2 bytes de
+atributo, pero los que exporta ImageToStl.com los dejan en cero (comprobado en Coihue, 1,76 M de
+triángulos todos a 0x0000). Así que la paleta hay que sacarla de las imágenes publicadas — y de
+**las del propio modelo**, que es lo que más tiempo costó aprender en Coihue: la paleta se
+estuvo adivinando de fotos de atardecer de otras casas y pasó por rosado, mostaza y crema antes
+de que el cliente dijera *"la casa no es tan blanca, fíjate cómo viene en el modelo"*.
+
+Cada modelo tiene su página en `neorigen.cl/modelo-<casa>` con sus renders oficiales. De ahí se
+miden los valores con una caja de píxeles por material. En Coihue dieron: revestimiento de tabla
+vertical **(130, 90, 57)**, techo y alero **(67, 62, 53)**, deck **(108, 77, 56)**.
+
+Y el albedo **no es** ese número: hay que despejarlo contra lo que el render propio está dando,
+porque el especular pone un piso que no depende del color (ver abajo). El método que funciona es
+medir con máscara, comparar contra la foto y escalar el albedo por la razón.
+
 ### Tres perillas que engañan: especular, metálico y exposición
 
 Las tres producen el mismo síntoma —**cambiar el color base no cambia el render**— y las tres se

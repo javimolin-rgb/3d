@@ -310,6 +310,24 @@ quedó tan bajo que nunca llegaba a esas cotas. Eliminadas 738 líneas duplicada
   hilo —*"no muebles, terraza más amplia que esa escalera, para que tuviera entrada"*—, y la
   misma operación que `build_acceso()` de Casa Roble.
 
+**Séptima vuelta — "la casa no es tan blanca, fíjate cómo viene en el modelo":**
+
+El color de la casa se venía adivinando de fotos de atardecer de **otros** modelos, y por eso
+pasó por rosado, mostaza y crema sin acertar. La referencia buena son **los renders oficiales
+de Casa Coihue** en `neorigen.cl/modelo-coihue`: ahí la casa es tabla vertical de madera
+**marrón medio** (sRGB 130, 90, 57), con techo, alero y marcos negros (67, 62, 53), un volumen
+de testero negro y un deck amplio de madera (108, 77, 56). Medidos esos valores y despejado el
+albedo contra lo que el render propio estaba dando, el revestimiento quedó en (141, 103, 70).
+
+Antes de eso se descartó que el color viniera en el archivo: **el STL no trae color**. Un STL
+binario puede guardar color por cara en los 2 bytes de atributo, pero en éste los 1.767.804
+triángulos tienen el atributo en cero (lo exportó ImageToStl.com). Así que la paleta sólo puede
+salir de las imágenes publicadas — conviene sacarla de **las del propio modelo**, no de otro.
+
+Pendiente de esa referencia: en los renders oficiales **uno de los volúmenes de testero va
+negro**, no de madera. Acá va todo de madera porque el extractor clasifica por geometría y no
+distingue ese volumen; si se quiere, hay que marcarlo por caja de coordenadas.
+
 **Falta:**
 - 🟠 **El visto bueno sobre las fotos** (`output/coihue_propuesta/`). Hasta que no
   esté, no se renderiza video: `RECETA.md` §0.
