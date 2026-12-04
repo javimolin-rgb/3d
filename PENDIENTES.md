@@ -324,9 +324,34 @@ binario puede guardar color por cara en los 2 bytes de atributo, pero en éste l
 triángulos tienen el atributo en cero (lo exportó ImageToStl.com). Así que la paleta sólo puede
 salir de las imágenes publicadas — conviene sacarla de **las del propio modelo**, no de otro.
 
-Pendiente de esa referencia: en los renders oficiales **uno de los volúmenes de testero va
-negro**, no de madera. Acá va todo de madera porque el extractor clasifica por geometría y no
-distingue ese volumen; si se quiere, hay que marcarlo por caja de coordenadas.
+**Octava vuelta — "ve que las partes negras y claras sean pertinentes":** revisadas una por una
+contra los renders oficiales de `neorigen.cl/modelo-coihue`.
+
+| parte | referencia | estado |
+|---|---|---|
+| Revestimiento | tabla vertical, madera marrón media (130, 90, 57) | ✅ |
+| Cubierta | negra, junta alzada en el sentido de la pendiente | ✅ |
+| **Banda del alero** | faja negra de ~30 cm en todo el borde del techo | ✅ **construida** |
+| Cielo del alero | negro | ✅ |
+| Marcos de ventanas y puertas | negros, delgados | ✅ |
+| Forro interior | madera clara | ✅ |
+| Deck | madera (108, 77, 56) | ✅ |
+| **Un volumen de testero negro** | negro entero, tabla vertical | ⚠️ **no está** |
+
+La banda del alero **no venía en el STL**: la cubierta es una losa cuyo canto mide milímetros, así
+que el techo terminaba contra el muro sin remate. `build_alero_negro()` la construye colgando un
+paño del **borde real** de la cubierta: junta las caras inclinadas que miran hacia arriba, saca
+sus aristas de contorno (las que pertenecen a una sola de ellas) y cuelga de cada una. Así sigue
+los dos faldones y los dos aguilones sin suponer pendientes ni cotas. Son 144 aristas.
+
+⚠️ **Lo que falta y no se puede resolver adivinando**: en los renders oficiales uno de los
+extremos de la casa va **entero de tabla negra**, y en el STL ese volumen **no existe como masa
+distinta**. Se comprobó: el perfil de altura del casco es un dos aguas limpio con la cumbrera en
+x = 7,5 y los dos aleros a z ≈ 3,0, sin escalón; la línea de fachada tampoco tiene retranqueo; y
+el tubo de la chimenea, que en el render está sobre el volumen negro, en el STL está al centro
+(x = 9,5). O sea, **el STL entregado es otra configuración del modelo que la de los renders del
+sitio**. Pintar de negro un extremo elegido a ojo tiene 50 % de probabilidad de quedar al revés,
+que es justo lo que ya se corrigió una vez: hay que preguntar cuál extremo es.
 
 **Falta:**
 - 🟠 **El visto bueno sobre las fotos** (`output/coihue_propuesta/`). Hasta que no

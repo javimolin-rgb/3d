@@ -228,10 +228,13 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   portada de `casa_roble_3d.py`), que es lo que hace que las ventanas se lean como ventanas y
   no como huecos. Reja de madera del jardín con `reja_madera()` y terraza de acceso con
   `build_terraza_acceso()`.
-  **Paleta de la envolvente**: madera clara en la fachada, alero y marcos negros. Ojo que el
-  extractor llama `chapa` a la envolvente vertical —es un nombre heredado, no un material—: ahí
-  va la madera, y lo oscuro va en el alero (`cielo`) y la perfilería. Tenerlo al revés fue lo
-  primero que marcó el cliente.
+  **Paleta de la envolvente**: madera marrón media en la fachada, alero y marcos negros. Ojo que
+  el extractor llama `chapa` a la envolvente vertical —es un nombre heredado, no un material—:
+  ahí va la madera, y lo oscuro va en el alero (`cielo`) y la perfilería. Tenerlo al revés fue
+  lo primero que marcó el cliente. Los valores se miden sobre los **renders oficiales del
+  propio modelo** en `neorigen.cl/modelo-<casa>`, no sobre fotos de otras casas: el STL no trae
+  color (atributo de color en cero) y adivinarlo de otra foto costó cuatro vueltas.
+  `build_alero_negro()` construye la faja negra del borde del techo, que el STL no trae.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
   Poly Haven con `tools/get_assets_playa.sh`). Recorrido de dron por secciones (`SECCIONES` en el script):
   `setsid nohup tools/render_huingan.sh s1 [s2 ...] &` (cuadros en `frames_huingan/<sección>/`, avance en

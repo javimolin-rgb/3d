@@ -1973,6 +1973,64 @@ def forrar_vanos_ventanas(M):
 TERRAZA = (8.60, 16.20, 12.95, 16.30)      # x0, x1, y0, y1
 
 
+def build_alero_negro(M, alto=0.30, sale=0.02):
+    """Construye la **banda negra del alero**: una faja vertical colgando del borde del techo.
+
+    Es el elemento más característico de la fachada de Casa Coihue en los renders oficiales del
+    sitio —una faja oscura de unos 30 cm que recorre todo el perímetro del techo y recorta la
+    madera— y el STL no la trae: su cubierta es una losa cuyo canto es una cara de pocos
+    milímetros, así que en el render el techo terminaba contra el muro sin ningún remate.
+
+    No se inventa el recorrido: se toma el **borde real** de la cubierta. Se juntan las caras
+    inclinadas que miran hacia arriba (el faldón), se sacan sus aristas de contorno —las que
+    pertenecen a una sola de esas caras— y de cada una cuelga un paño. Así la faja sigue los dos
+    faldones y los dos aguilones tal como estén, sin suponer pendientes ni cotas.
+    """
+    casa = bpy.data.collections.get("Casa")
+    casco = next((o for o in casa.objects if "Casco" in o.name), None) if casa else None
+    if casco is None:
+        return None
+    bm = bmesh.new()
+    bm.from_mesh(casco.data)
+    bm.faces.ensure_lookup_table()
+    techo = set()
+    for f in bm.faces:
+        n = f.normal
+        c = f.calc_center_median()
+        if 0.05 < abs(n.z) < 0.995 and n.z > 0 and c.z > PISO + 1.6 and f.calc_area() > 0.02:
+            techo.add(f.index)
+    # aristas de contorno del faldón: las que tocan una sola cara de techo
+    bordes = []
+    for e in bm.edges:
+        tocan = [f for f in e.link_faces if f.index in techo]
+        if len(tocan) == 1:
+            a, b = e.verts[0].co.copy(), e.verts[1].co.copy()
+            if (a - b).length > 0.05:
+                bordes.append((a, b))
+    bm.free()
+    verts, faces = [], []
+    for a, b in bordes:
+        d = (b - a)
+        nx, ny = -d.y, d.x                        # normal horizontal de la arista
+        ln = math.hypot(nx, ny)
+        if ln < 1e-6:
+            continue
+        nx, ny = nx / ln * sale, ny / ln * sale
+        j = len(verts)
+        verts += [(a.x, a.y, a.z), (b.x, b.y, b.z),
+                  (b.x, b.y, b.z - alto), (a.x, a.y, a.z - alto),
+                  (a.x + nx, a.y + ny, a.z), (b.x + nx, b.y + ny, b.z),
+                  (b.x + nx, b.y + ny, b.z - alto), (a.x + nx, a.y + ny, a.z - alto)]
+        faces += [(j, j + 1, j + 2, j + 3), (j + 4, j + 5, j + 6, j + 7),
+                  (j, j + 4, j + 7, j + 3), (j + 1, j + 5, j + 6, j + 2),
+                  (j + 3, j + 2, j + 6, j + 7)]
+    coll = bpy.data.collections.new("AleroNegro")
+    bpy.context.scene.collection.children.link(coll)
+    o = mesh_obj("BandaAlero", verts, faces, M["cielo"], coll)
+    print("alero: banda negra de %.2f m sobre %d aristas de borde del techo" % (alto, len(bordes)))
+    return o
+
+
 def build_terraza_acceso(M):
     """Plataforma de acceso delante del porche: tarima, faldón y dos peldaños.
 
@@ -3128,6 +3186,7 @@ def main():
         # el borde y deja un marco pálido alrededor de cada paño.
         forrar_vanos_ventanas(M)
         build_terraza_acceso(M)
+        build_alero_negro(M)
     cerca, media, lejos = build_landscape(M)
     build_trigal(M, cerca)
     build_context(M)
