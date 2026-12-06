@@ -1984,11 +1984,22 @@ TERRAZA = (8.60, 16.20, 12.95, 16.30)      # x0, x1, y0, y1
 #   - la cara de servicio (+Y) y el testero de poniente van en **tabla negra**;
 #   - la cubierta, la faja del alero y la perfilería, negras siempre.
 # Las dos constantes son lo único que hay que tocar si el testero negro resulta ser el otro:
-# NEGRO_X marca hasta qué x llega el testero negro y NEGRO_Y desde qué y empieza la cara de
-# servicio. El extractor no puede deducir esto —no hay nada en la geometría que distinga una
-# cara de otra— así que va acá, declarado.
-NEGRO_X = 3.60       # el testero de poniente, de x = 0 hasta acá, va negro
-NEGRO_Y = 12.50      # de esta y hacia atrás (la cara de servicio) va negro
+# Reparto negro/claro de la envolvente. El extractor no puede deducirlo —la casa es un galpón
+# limpio y no hay nada en la geometría que distinga una cara de otra— así que va acá, declarado,
+# medido sobre las **elevaciones oficiales** del modelo (Drive de Neorigen, carpeta
+# "07 Casa Coihue - OK / Render-PNG": Elevación Acceso, Lateral 1, Lateral 2 y Frontal):
+#
+#   · los dos muros de alero (normal ±X, los de 11 m) van **negros enteros** —son las dos
+#     elevaciones laterales, negras de punta a punta—;
+#   · la fachada de **acceso** (+Y, la de la puerta) es negra sólo desde NEGRO_ACCESO_X hacia
+#     el oriente y madera en todo el resto: es la mitad negra / mitad clara **en una misma
+#     fachada** que pidió la revisión, y cae justo en el volumen bajo del extremo del alero;
+#   · la fachada de la **terraza** (−Y, la vidriada) va toda en madera, sin negro.
+#
+# La cumbrera del modelo está en x = 7,03 y los aleros en x = 0 y x = 19,06; con eso se calibró
+# la elevación de acceso (pendiente suave a la izquierda de la lámina = oriente) y el quiebre
+# negro/madera cayó en x ≈ 14,3.
+NEGRO_ACCESO_X = 14.30   # en la fachada de acceso, de esta x al oriente va negro
 
 
 def pintar_negro(casa, M):
@@ -2018,12 +2029,19 @@ def pintar_negro(casa, M):
         if abs(f.normal.z) > 0.35:
             continue
         c = f.center
-        if c.y > NEGRO_Y or c.x < NEGRO_X:
+        nrm = f.normal
+        if abs(nrm.x) > 0.6:
+            negra = True                            # los dos muros de alero, enteros
+        elif nrm.y > 0.3:
+            negra = c.x > NEGRO_ACCESO_X            # acceso: sólo el extremo oriente
+        else:
+            negra = False                           # terraza: toda madera
+        if negra:
             f.material_index = idx_negro
             n += 1
     casco.data.update()
-    print("envolvente: %d caras pasadas a tabla negra (testero x < %.1f y cara de servicio y > %.1f)"
-          % (n, NEGRO_X, NEGRO_Y))
+    print("envolvente: %d caras a tabla negra (muros de alero enteros + acceso de x > %.1f)"
+          % (n, NEGRO_ACCESO_X))
     return n
 
 
@@ -2272,15 +2290,15 @@ def foliage_mat(name, c1, c2, translucent=0.3):
 #
 # Los valores de acá son **albedos lineales** (lo que pide Blender), no los sRGB medidos: los
 # sRGB de arriba son el color *ya iluminado* por un sol de atardecer.
-CARBON = (0.016, 0.0132, 0.0118)     # tabla vertical teñida, el oscuro de la casa
+CARBON = (0.0300, 0.0268, 0.0243)    # tabla vertical teñida, el oscuro de la casa
 # El techo va aparte y **más cálido**: con el mismo gris casi neutro del muro medía (17, 33, 46)
 # en el render, o sea azul, porque a esa oscuridad lo que se ve es el cielo reflejado y no la
 # chapa. Subirlo un punto y correrlo al cálido lo devuelve a gris pizarra.
 # Despejado de la medida: con (0,047 0,042 0,038) el techo daba (62, 73, 82) en el render, o
 # sea seguía azul. La luz que le llega es el cielo, que en la cara de arriba viene con B/R ≈
 # 1,6, así que para que salga gris pizarra el albedo tiene que ir al revés con esa misma razón.
-TECHO_C = (0.085, 0.063, 0.045)
-CARBON2 = (0.009, 0.0074, 0.0066)    # la veta más oscura de esa misma tabla
+TECHO_C = (0.026, 0.0178, 0.0118)
+CARBON2 = (0.0170, 0.0152, 0.0138)   # la veta más oscura de esa misma tabla
 # Madera clara, al tono de las otras casas Neorigen (Huingán va de 0,50/0,37/0,24 a
 # 0,72/0,56/0,38; Lingue parecido). Una vuelta anterior la dejó en 0,284/0,134/0,040
 # persiguiendo el color de una foto de atardecer, y quedó un café oscuro que no es el de la
@@ -2300,10 +2318,10 @@ CARBON2 = (0.009, 0.0074, 0.0066)    # la veta más oscura de esa misma tabla
 #
 # Y ojo: el albedo no se puede leer de la foto tal cual. Hay que despejarlo contra lo que el
 # render propio está dando, porque el especular pone un piso que no depende del color.
-RUBIA = (0.300, 0.160, 0.072)        # madera de la fachada: tabla vertical, marrón medio
-RUBIA2 = (0.400, 0.235, 0.115)       # la tabla más clara de la veta
-MIEL = (0.235, 0.135, 0.070)         # deck y piso interior (foto: 108, 77, 56)
-MIEL2 = (0.330, 0.200, 0.112)
+RUBIA = (0.660, 0.440, 0.245)        # madera de la fachada: tabla vertical, pino claro
+RUBIA2 = (0.800, 0.545, 0.310)       # la tabla más clara de la veta
+MIEL = (0.400, 0.280, 0.175)         # deck y piso interior
+MIEL2 = (0.520, 0.370, 0.235)
 # Perfilería: un negro absoluto y mate desaparece contra el vidrio y la ventana se lee sin
 # terminar. Un perfil real es gris grafito y tiene brillo en el canto, que es lo que dibuja el
 # marco contra el paño.

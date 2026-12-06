@@ -235,9 +235,31 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   propio modelo** en `neorigen.cl/modelo-<casa>`, no sobre fotos de otras casas: el STL no trae
   color (atributo de color en cero) y adivinarlo de otra foto costó cuatro vueltas.
   `build_alero_negro()` construye la faja negra del borde del techo, que el STL no trae, y
-  `pintar_negro()` reparte la tabla negra: cara de servicio (+Y) y testero de poniente negros,
-  fachada vidriada y testero de oriente en madera. Ese reparto **no se deduce de la geometría**
-  —no hay nada que distinga una cara de otra— así que va declarado en `NEGRO_X` y `NEGRO_Y`.
+  `pintar_negro()` reparte la tabla negra. Ese reparto **no se deduce de la geometría** —no hay
+  nada que distinga una cara de otra— así que va declarado, y sale de las **elevaciones
+  oficiales** (ver abajo): los dos muros de alero (±X, los de 11 m) negros enteros, la fachada
+  de acceso (+Y) negra sólo del oriente de `NEGRO_ACCESO_X` = 14,3 y madera en el resto, y la
+  fachada de la terraza (−Y) toda en madera. Lo que el cliente marcó es justamente eso: **en una
+  misma fachada, una mitad negra y la otra clara**; pintar la cara de servicio entera de negro
+  (lo que hacía la versión anterior con `NEGRO_X`/`NEGRO_Y`) no es lo que trae el modelo.
+
+  **Las elevaciones oficiales son la referencia buena para el color, mejor que los renders
+  ambientados.** Están en el Drive de Neorigen, en `07 Casa Coihue - OK / Render-PNG`:
+  *Elevación Acceso*, *Lateral 1*, *Lateral 2*, *Frontal + ventana* y una *Axonométrica*. Son
+  renders de estudio con luz plana, así que el color que muestran está mucho más cerca del
+  albedo que el de los renders de atardecer del sitio —perseguir el color en esos fue lo que
+  llevó la madera a un café oscuro—. Medido ahí: negro sRGB (28, 25, 23), madera al sol
+  (218, 186, 152), techo (16–33) o sea **negro, no gris**.
+
+  Para bajarlas: `mcp__Google_Drive__read_file_content` devuelve vacío en imágenes y el enlace
+  público de `drive.usercontent.google.com` devuelve la página de login (están compartidas con
+  personas, no por enlace). La que sirve es `mcp__Google_Drive__download_file_content`, que
+  devuelve la imagen y además la deja en disco.
+
+  Para calzar una elevación con el modelo: la **cumbrera** es la referencia. Corre en Y, está
+  en x = 7,03 y los aleros en x = 0 y x = 19,06, así que la pendiente es corta y empinada al
+  poniente y larga y suave al oriente; el perfil del techo de la lámina dice de inmediato si la
+  vista está espejada. En *Acceso* (+Y) la izquierda de la lámina es el **oriente**.
   **Sol**: va con `--hdri dia` (59,5° de elevación). Los cinco HDRI de campo son de sol bajo y
   daban sombras larguísimas; el cliente pidió el sol más alto y menos de lado. Ojo que cambiar
   de cielo obliga a recalibrar la madera: el albedo afinado contra un cielo azul de sol bajo
