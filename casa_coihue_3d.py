@@ -2534,6 +2534,33 @@ def cerrar_puertas(casa):
             c = f.center
             muros[eje].append((c[eje], c[1 - eje], c.z))
 
+    def macizo(eje, coord, a0, a1, z0, z1):
+        """¿El plano (eje = coord) está **lleno** entre a0 y a1, o ahí hay un vano?
+
+        Es la pregunta que faltaba. `jambas` sólo pedía muro a los dos lados, y una hoja metida
+        en medio de un muro entero cumple eso de sobra: encuentra muro pegado por izquierda y
+        por derecha, o sea holgura casi cero, que era justo lo que el criterio premiaba. Así la
+        hoja de la puerta de acceso se "cerraba" dentro del muro de al lado y el vano de verdad
+        quedaba abierto: en el render se veía el hueco negro con el interior iluminado detrás,
+        y es lo que marcó la revisión.
+
+        Se resuelve tirando un abanico de rayos **contra el casco** (no contra los marcos, que
+        son perímetro y un rayo los cruza por el medio sin tocarlos): si el plano está tapado,
+        ahí no hay puerta que cerrar. Los rayos salen a 35 cm del plano para no chocar antes
+        con el mobiliario del interior.
+        """
+        for t in (0.3, 0.5, 0.7):
+            for zt in (0.25, 0.5, 0.75):
+                o = [0.0, 0.0, z0 + (z1 - z0) * zt]
+                o[1 - eje] = a0 + (a1 - a0) * t
+                o[eje] = coord - 0.35
+                d = [0.0, 0.0, 0.0]
+                d[eje] = 1.0
+                hit, loc, _, _ = casco.ray_cast(Vector(o), Vector(d), distance=0.70)
+                if hit and abs(loc[eje] - coord) < 0.12:
+                    return True
+        return False
+
     def jambas(eje, coord, a0, a1, z0, z1, tol=0.09):
         """Mide el vano del plano (eje = coord) entre a0 y a1: devuelve la holgura total hasta
         la jamba de cada lado, o None si no hay jamba a los dos lados.
@@ -2559,6 +2586,8 @@ def cerrar_puertas(casa):
                 der = min(oo - a1, der if der is not None else 9e9)
         if izq is None or der is None:
             return None
+        if macizo(eje, coord, a0, a1, z0, z1):
+            return None                       # hay muro en el medio: no es un vano
         return izq + der
 
     me = puerta.data
@@ -2586,9 +2615,16 @@ def cerrar_puertas(casa):
         mejor, mejor_h = None, 9e9
         for b in (a0, a1):
             for sg in (1, -1):
-                # al girar 90°, la hoja pasa a ocupar el plano (1-eje) = b, extendida en 'eje'
-                c0 = min(cen[eje], cen[eje] + sg * ancho)
-                c1 = max(cen[eje], cen[eje] + sg * ancho)
+                # Al girar 90°, la hoja pasa a ocupar el plano (1-eje) = b, extendida en 'eje'.
+                # El tramo se saca de la **misma fórmula del giro** de más abajo, que lleva el
+                # punto de coordenada a (sobre el canto) a cen[eje] + sg*(a - b). Escribirlo a
+                # mano como cen[eje] ± sg*ancho le erraba al signo cuando la bisagra era a1: el
+                # criterio elegía el tramo del vano y el giro dejaba la hoja en el tramo de al
+                # lado, dentro del muro, con el vano abierto. Es el hueco negro de la puerta de
+                # acceso que marcó la revisión.
+                e0 = cen[eje] + sg * (a0 - b)
+                e1 = cen[eje] + sg * (a1 - b)
+                c0, c1 = min(e0, e1), max(e0, e1)
                 # Una hoja cerrada tiene que quedar **dentro de la casa**. Sin esta condición
                 # el criterio de las jambas podía elegir un plano del porche y dejar la hoja
                 # plantada en el pasto, tres metros y medio detrás de la fachada: en el render

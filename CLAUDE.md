@@ -76,6 +76,23 @@ alrededor del hueco —ese segundo filtro es el que descarta la mesa de vidrio d
 forrar **sólo los paños rectangulares**, que los triángulos del frontón armados sobre su
 rectángulo envolvente dibujan una tira negra sobre el faldón del techo.
 
+Y al cerrar una hoja sobre su bisagra hay **dos** formas de errarle, las dos vistas en Coihue y
+las dos dejan el vano abierto en el render con el interior iluminado detrás:
+
+- *Elegir el lado equivocado.* Pedir sólo "muro a izquierda y a derecha" para reconocer un vano
+  no alcanza: una hoja metida en medio de un muro entero encuentra muro pegado por los dos
+  lados, o sea holgura casi cero, que es justo lo que premia el criterio de "la que calce más
+  justa". Hay que preguntar además si el plano está **macizo** en ese tramo, y eso se contesta
+  con rayos contra el casco (no contra los marcos, que son perímetro y un rayo los cruza por el
+  medio sin tocarlos), saliendo a 35 cm del plano para no chocar antes con el mobiliario.
+- *Errarle al signo del giro.* El tramo que va a ocupar la hoja hay que sacarlo de la **misma
+  fórmula del giro**, no escribirlo a mano: con la bisagra en el canto lejano, `cen ± sg*ancho`
+  da el tramo del otro lado, así que el criterio elige bien el vano y el giro deja la hoja
+  dentro del muro de al lado. La forma correcta es `cen[eje] + sg*(a - b)` para cada extremo.
+
+La comprobación que lo cierra es un barrido de rayos contra las cuatro fachadas desde afuera:
+cada impacto tiene que ser vidrio, hoja de puerta o muro, y ninguno puede cruzar la casa entera.
+
 **2. El corte del plano no puede comerse las sombras.** El corte de s3 tiene que valer **sólo
 para los rayos de cámara** (`Light Path > Is Camera Ray`). Si no, lo que queda sobre el plano
 deja de existir también para el sol: el techo no proyecta sombra, pero los vidrios sí, y quedan
