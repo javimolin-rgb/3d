@@ -31,7 +31,9 @@ print(int(re.search(r'\"$t\": (\d+)', sec).group(1)))")
       # el avance llega por mensaje y se deja en PROGRESO_paralelo.txt para que el usuario vea
       # el total en un solo archivo.
       [ -f PROGRESO_paralelo.txt ] && cat PROGRESO_paralelo.txt
-      ritmo=$(find frames_coihue -name 'f_*.png' -size +10k -mmin -60 2>/dev/null | wc -l)
+      # s4 se excluye: son los cuadros compuestos por tools/plano_coihue.py, no render, y
+      # aparecen de golpe (144 en un minuto), con lo que el ritmo marcaba cientos por hora.
+      ritmo=$(find frames_coihue -path '*/s4/*' -prune -o -name 'f_*.png' -size +10k -mmin -60 -print 2>/dev/null | wc -l)
       [ "$ritmo" -gt 0 ] && printf "Ritmo: %d cuadros/hora\n" "$ritmo"
       if ps aux | grep "vista dron" | grep -v grep > /dev/null; then
         echo "Blender: renderizando"
