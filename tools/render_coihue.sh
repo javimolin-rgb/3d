@@ -27,6 +27,10 @@ print(int(re.search(r'\"$t\": (\d+)', sec).group(1)))")
         k=$(find frames_coihue/$t -name 'f_*.png' -size +10k 2>/dev/null | wc -l)
         printf "  %s: %3d / %3d cuadros (%3d %%)\n" "$t" "$k" "$n" $((100 * k / n))
       done
+      # Secciones repartidas en otros contenedores: sus cuadros no están en este disco, así que
+      # el avance llega por mensaje y se deja en PROGRESO_paralelo.txt para que el usuario vea
+      # el total en un solo archivo.
+      [ -f PROGRESO_paralelo.txt ] && cat PROGRESO_paralelo.txt
       ritmo=$(find frames_coihue -name 'f_*.png' -size +10k -mmin -60 2>/dev/null | wc -l)
       [ "$ritmo" -gt 0 ] && printf "Ritmo: %d cuadros/hora\n" "$ritmo"
       if ps aux | grep "vista dron" | grep -v grep > /dev/null; then
