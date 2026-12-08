@@ -162,7 +162,14 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      **Vale sólo donde hay encuadre adaptable**, que es donde la dirección fija la distancia. En
      la sección de aproximación (s1) la casa va fuera del encuadre y la distancia cambia 2,8×
      (135 → 49 m): ahí manda la distancia, no la elevación, y aplicar el ancla da 2,1× de error.
-     A 135 m la casa se ve chica y hay poco trigal cerca del lente, que es lo que abarata.
+     Ojo con el porqué, que es fácil equivocarlo: **no** es que de lejos haya menos trigo. Las
+     tres bandas están calibradas para dar la misma cantidad de cañas por m² (190, 154 y 170), y
+     el docstring de `trigal()` cuenta que un primer intento con 57 en la de lejos se descartó
+     porque el trigal se raleaba con la distancia y se veía dónde terminaba; lo ralo de esa banda
+     son los puntos de instancia (5 matonas/m²), no las cañas. Lo que abarata es que **a esa
+     distancia la caña es subpíxel**: lo caro es el sombreado translúcido y las barbas, y eso se
+     paga sólo cuando la caña tiene píxeles propios. Con 30 mm a 720 px (0,052°/px), la
+     separación entre cañas de la banda de cerca mide 1 px a unos 80 m.
   2. **El corte va por costo acumulado, no por cantidad de cuadros.** En s3 el costo sube hacia
      la cenital y en s5 baja al descender, así que los cortes caen en 101/240 y 87/192, no en la
      mitad. Partir por cantidad dejaba 11,4 h contra 9,3 en s3.
