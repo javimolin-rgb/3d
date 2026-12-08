@@ -153,6 +153,49 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   vecinos inmediatos y no contra una base medida en otra parte del clip. En s5 de Peumo la base era
   5,9 al principio y 7,8 junto al empalme: con la base vieja, un empalme limpio (+1,2 %) habría
   leído +31 %.
+- **Repartir una casa entre varios contenedores: cómo decidir los cortes.** En Coihue se
+  repartieron las cuatro secciones entre seis contenedores y el total bajó de 86 h a ~9. Lo que
+  hay que medir, en este orden:
+  1. **El costo del cuadro sigue a la elevación de la cámara**, y hay que anclarlo con dos
+     mediciones propias (en Coihue: 14° → 4,15 min/cuadro, cenital a 89,5° → 6,20). El modelo
+     predijo 6,18 min donde otro contenedor midió 6,00: 3 % de error, suficiente para repartir.
+     **Vale sólo donde hay encuadre adaptable**, que es donde la dirección fija la distancia. En
+     la sección de aproximación (s1) la casa va fuera del encuadre y la distancia cambia 2,8×
+     (135 → 49 m): ahí manda la distancia, no la elevación, y aplicar el ancla da 2,1× de error.
+     Ojo con el porqué, que es fácil equivocarlo: **no** es que de lejos haya menos trigo. Las
+     tres bandas están calibradas para dar la misma cantidad de cañas por m² (190, 154 y 170), y
+     el docstring de `trigal()` cuenta que un primer intento con 57 en la de lejos se descartó
+     porque el trigal se raleaba con la distancia y se veía dónde terminaba; lo ralo de esa banda
+     son los puntos de instancia (5 matonas/m²), no las cañas. Lo que abarata es que **a esa
+     distancia la caña es subpíxel**: lo caro es el sombreado translúcido y las barbas, y eso se
+     paga sólo cuando la caña tiene píxeles propios. Con 30 mm a 720 px (0,052°/px), la
+     separación entre cañas de la banda de cerca mide 1 px a unos 80 m.
+  2. **El corte va por costo acumulado, no por cantidad de cuadros.** En s3 el costo sube hacia
+     la cenital y en s5 baja al descender, así que los cortes caen en 101/240 y 87/192, no en la
+     mitad. Partir por cantidad dejaba 11,4 h contra 9,3 en s3.
+  3. **Las máquinas no rinden igual, y eso pesa más que el punto de corte.** Dos contenedores
+     midiendo el mismo trabajo dieron 4,12 y 3,02 min/cuadro: 1,74×. Con el corte por costo puro
+     las mitades de s3 quedaban en 9,9 y 5,7 h; igualando *tiempos* en vez de costo, en 7,2 y 7,3.
+     Hay que **medir el ritmo de cada contenedor y recortar los rangos**, no suponer simetría.
+  4. **No promediar los dos primeros cuadros**: salen caros por cachés frías (en s2, 3,10 contra
+     2,911 de la serie completa) y el primero además incluye el armado de escena. Ese armado
+     **depende mucho de la máquina**, más que el render: es casi todo Python de un solo hilo,
+     mientras que Cycles usa los cuatro núcleos, y entre contenedores fue de 12 a 44 s. Dos
+     formas de medirlo, que no miden lo mismo: restarle al cuadro 1 el costo medio de un cuadro
+     da el armado puro (44 s), y renderizar un cuadro a resolución completa y a un cuarto y
+     quedarse con la parte que no baja con los píxeles da armado **más** BVH (47 s); la
+     diferencia son los ~3 s de BVH, que se pagan en cada cuadro. Por eso **un cuadro suelto no
+     sirve para calibrar la velocidad de una máquina**: carga el armado encima.
+  5. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
+     lineal sobre 8-15 cuadros da pendientes que proyectadas a la sección entera dan absurdos
+     (−12 min/cuadro en s2, −6,3 en s1). Se descartan.
+  6. **Hay un punto donde repartir deja de rendir**: cuando todas las ramas quedan parejas. En
+     Coihue, bajar la rama más larga de 8,9 a 5,3 h con un contenedor más habría ganado 0,9 h,
+     porque el cuello pasaba a ser otra rama. Y pasarle la cola a un contenedor **ocupado** no
+     sirve: el cuello deja de ser el ritmo y pasa a ser su hora de liberación.
+  El armado final, con los tramos que llegan de cada contenedor, va con
+  `tools/armar_secuencia_coihue.sh` (comprueba cuadros y parámetros de codificación antes de pegar
+  con `concat -c copy`) y los empalmes se juzgan con `tools/verificar_empalmes.py`.
 - Armar el MP4 con `tools/armar_video.sh` (`LOOK=dia` para Casa Lingue).
 - El medidor de avance (`PROGRESO_RENDER.txt`) saca el total de cuadros de cada sección del
   script de la casa, y hay que **anclar la búsqueda al bloque `SECCIONES`**: buscar el primer
