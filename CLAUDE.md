@@ -269,6 +269,18 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   misma fachada, una mitad negra y la otra clara**; pintar la cara de servicio entera de negro
   (lo que hacía la versión anterior con `NEGRO_X`/`NEGRO_Y`) no es lo que trae el modelo.
 
+  **s4 = `tools/plano_coihue.py`**, la planta calzada sobre la cenital (Coihue es de un piso, así
+  que no lleva la lámina de dos plantas lado a lado con que cierra Boldo). La lámina es el PNG del
+  sitio, `assets/coihue/planta_sin_cotas.png`, que se abre directo en vez de rasterizar un PDF: son
+  64,1 px/m contra los 374 px/m de un PDF a 300 dpi, así que engrosa las líneas con MinFilter(3) y
+  no (9), que daría paredes de catorce centímetros. Las constantes salen de
+  `tools/calibrar_planta.py frames_coihue/s3 assets/coihue/planta_sin_cotas.png todo 19.81 13.76`
+  con `FRANJA=0.13` (la banda azul del encabezado le compite al dibujo en la correlación), y a lo
+  que imprime hay que sumarle las 211 filas recortadas: PX0, PY0, PPM = 79,3 · 1360,8 · 64,1. La
+  lámina no necesita rotarse: su horizontal es el eje X del modelo y la terraza queda abajo, que es
+  −Y, igual que en el modelo. Son 144 cuadros, y empieza y termina exactamente en la cenital, así
+  que empalma con el último cuadro de s3 y el primero de s5 sin salto.
+
   **Las elevaciones oficiales son la referencia buena para el color, mejor que los renders
   ambientados.** Están en el Drive de Neorigen, en `07 Casa Coihue - OK / Render-PNG`:
   *Elevación Acceso*, *Lateral 1*, *Lateral 2*, *Frontal + ventana* y una *Axonométrica*. Son
