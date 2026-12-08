@@ -24,6 +24,10 @@ src = open('casa_coihue_3d.py').read()
 sec = re.search(r'^SECCIONES = \{(.*)\}', src, re.M).group(1)
 print(int(re.search(r'\"$t\": (\d+)', sec).group(1)))")
         [ -z "$n" ] || [ "$n" -eq 0 ] && n=1
+        # TOT_<tramo> pisa el total: cuando la seccion se reparte entre contenedores, este
+        # contenedor rinde sólo un rango y el total de SECCIONES ya no es el suyo.
+        eval "ov=\${TOT_$t:-}"
+        [ -n "$ov" ] && n=$ov
         k=$(find frames_coihue/$t -name 'f_*.png' -size +10k 2>/dev/null | wc -l)
         printf "  %s: %3d / %3d cuadros (%3d %%)\n" "$t" "$k" "$n" $((100 * k / n))
       done
