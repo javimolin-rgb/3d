@@ -39,7 +39,8 @@ print(int(re.search(r'\"$t\": (\d+)', sec).group(1)))")
       # rama; acá se leen con fetch, sin tocar el árbol de trabajo ni el render en curso.
       [ -f PROGRESO_paralelo.txt ] && cat PROGRESO_paralelo.txt
       if git fetch -q origin "$RAMA" 2>/dev/null; then
-        for a in $(git ls-tree --name-only FETCH_HEAD avance/ 2>/dev/null); do
+        # sólo los .txt de conteo: los contenedores suben también sus scripts a avance/
+        for a in $(git ls-tree --name-only FETCH_HEAD avance/ 2>/dev/null | grep '\.txt$' | grep -v s3a); do
           git show "FETCH_HEAD:$a" 2>/dev/null
         done
       fi
