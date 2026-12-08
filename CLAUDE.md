@@ -171,9 +171,14 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      las mitades de s3 quedaban en 9,9 y 5,7 h; igualando *tiempos* en vez de costo, en 7,2 y 7,3.
      Hay que **medir el ritmo de cada contenedor y recortar los rangos**, no suponer simetría.
   4. **No promediar los dos primeros cuadros**: salen caros por cachés frías (en s2, 3,10 contra
-     2,911 de la serie completa) y el primero además incluye el armado de escena (~45 s, medido
-     por dos vías: restándole el costo medio al cuadro 1, y renderizando un cuadro a resolución
-     completa y a un cuarto y quedándose con la parte que no baja con los píxeles).
+     2,911 de la serie completa) y el primero además incluye el armado de escena. Ese armado
+     **depende mucho de la máquina**, más que el render: es casi todo Python de un solo hilo,
+     mientras que Cycles usa los cuatro núcleos, y entre contenedores fue de 12 a 44 s. Dos
+     formas de medirlo, que no miden lo mismo: restarle al cuadro 1 el costo medio de un cuadro
+     da el armado puro (44 s), y renderizar un cuadro a resolución completa y a un cuarto y
+     quedarse con la parte que no baja con los píxeles da armado **más** BVH (47 s); la
+     diferencia son los ~3 s de BVH, que se pagan en cada cuadro. Por eso **un cuadro suelto no
+     sirve para calibrar la velocidad de una máquina**: carga el armado encima.
   5. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
      lineal sobre 8-15 cuadros da pendientes que proyectadas a la sección entera dan absurdos
      (−12 min/cuadro en s2, −6,3 en s1). Se descartan.
