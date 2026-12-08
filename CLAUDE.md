@@ -154,6 +154,15 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   5,9 al principio y 7,8 junto al empalme: con la base vieja, un empalme limpio (+1,2 %) habría
   leído +31 %.
 - Armar el MP4 con `tools/armar_video.sh` (`LOOK=dia` para Casa Lingue).
+- El medidor de avance (`PROGRESO_RENDER.txt`) saca el total de cuadros de cada sección del
+  script de la casa, y hay que **anclar la búsqueda al bloque `SECCIONES`**: buscar el primer
+  `"s3":` del archivo encuentra antes `VIDEO_G0`, que son cuadros de inicio en el video completo
+  y no totales de sección. Para s1 da 0, la división por cero tumba el bucle y el archivo de
+  avance **nunca se escribe** —el render sigue igual, así que no se nota hasta que el usuario
+  pregunta cómo va—. Ya pasó en Peumo y volvió a pasar en Coihue, portado de un script anterior
+  al arreglo: al partir el script de una casa nueva desde Boldo o Huingán (que tienen `SECCIONES`
+  antes que nada) hay que llevarse el anclaje. `SOLO_PROGRESO=1 tools/render_<casa>.sh s1 ...`
+  reengancha el medidor a un render que ya está corriendo, sin tocarlo.
 - Video de recintos de Lingue: `casa_lingue_3d.py -- --vista corte --res 720x1280 --samples 20
   --frames 1-264`, luego `tools/video_corte.py frames_recintos frames_recintos_post` y
   `VIGNETA_HASTA=11 LOOK=dia tools/armar_video.sh frames_recintos_post output/casa_lingue_recintos.mp4 24`.

@@ -15,10 +15,15 @@ progreso() {
       echo "Actualizado: $(TZ=America/Santiago date '+%d-%m %H:%M') (hora de Chile)"
       echo
       for t in "$@"; do
+        # Ojo: hay que anclar la búsqueda a la línea de SECCIONES. Buscar '\"s3\":' suelto en el
+        # archivo encuentra antes VIDEO_G0, que son cuadros de inicio en el video completo y no
+        # totales de sección: para s1 da 0 y la división por cero deja el archivo sin escribir.
         n=$(python3 -c "
 import re
 src = open('casa_coihue_3d.py').read()
-print(int(re.search(r'\"$t\": (\d+)', src).group(1)))")
+sec = re.search(r'^SECCIONES = \{(.*)\}', src, re.M).group(1)
+print(int(re.search(r'\"$t\": (\d+)', sec).group(1)))")
+        [ -z "$n" ] || [ "$n" -eq 0 ] && n=1
         k=$(find frames_coihue/$t -name 'f_*.png' -size +10k 2>/dev/null | wc -l)
         printf "  %s: %3d / %3d cuadros (%3d %%)\n" "$t" "$k" "$n" $((100 * k / n))
       done
@@ -37,6 +42,10 @@ print(int(re.search(r'\"$t\": (\d+)', src).group(1)))")
     sleep 60
   done
 }
+if [ -n "$SOLO_PROGRESO" ]; then   # reengancha el avance a un render que ya está corriendo
+  progreso "$@"
+  exit 0
+fi
 progreso "$@" &
 PROG=$!
 for t in "$@"; do
