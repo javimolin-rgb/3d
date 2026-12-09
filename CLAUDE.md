@@ -265,6 +265,14 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      Coihue, bajar la rama más larga de 8,9 a 5,3 h con un contenedor más habría ganado 0,9 h,
      porque el cuello pasaba a ser otra rama. Y pasarle la cola a un contenedor **ocupado** no
      sirve: el cuello deja de ser el ritmo y pasa a ser su hora de liberación.
+     **El traspaso necesita las dos condiciones a la vez: que el receptor se libere temprano y
+     que no sea más lento que quien entrega.** Pasarle cuadros a una máquina más lenta agrega más
+     tiempo del que le quita al cuello, aunque se libere antes. La cuenta, con `n` cuadros de
+     cola, el receptor libre a la hora `T`, `W` los minutos de `T` hasta la ETA del cuello sin
+     recorte, `p` el ritmo puro del receptor y `c` el ciclo de trabajo: el traspaso sólo conviene
+     si **n·p ≤ c·W**. En Coihue, con n = 50, c = 0,43 y receptores que se liberaban 2 h antes
+     (W = 120), salía p ≤ 1,03 min/cuadro contra los ~3,1 reales: el recorte habría empujado la
+     casa de 14:40 a 18:40. Mirar sólo la hora de liberación, sin el ritmo, lleva a empeorarla.
   El armado final, con los tramos que llegan de cada contenedor, va con
   `tools/armar_secuencia_coihue.sh` (comprueba cuadros y parámetros de codificación antes de pegar
   con `concat -c copy`) y los empalmes se juzgan con `tools/verificar_empalmes.py`.
