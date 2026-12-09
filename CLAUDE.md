@@ -119,7 +119,23 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   timeout máximo, re-armándolo cuando expire). Si la sesión queda inactiva, el contenedor
   se suspende o reinicia y el render se corta.
 - Lanzar Blender separado de la sesión (`setsid nohup ... &`) y programar además una
-  revisión con `send_later` como respaldo.
+  revisión con `send_later` como respaldo. **Pero ojo con qué hace y qué no hace ese respaldo:
+  no acorta la caída.** Una tarea programada dentro de la sesión **no revive su propio
+  contenedor**: cuando el host se reemplaza, el disparo se encola y llega recién cuando el worker
+  vuelve por su cuenta (medido en Coihue: disparó a las 04:43 y se entregó a las 06:56, 2 h 14
+  encolado). Sirve para que al volver haya una instrucción esperando que relance el render, no
+  para detectar la caída antes. Tampoco la acorta un mensaje de otra sesión: se probó despertando
+  cuatro contenedores caídos y los cuatro volvieron **a la misma hora y con el mismo kernel**, o
+  sea cuando volvió la flota, no cuando llegó el mensaje. Hay que contar con que una caída de
+  host cuesta el tiempo que tarde la plataforma.
+- **Cuando el host está inestable, lo que manda es el ciclo de trabajo, no el ritmo.** En Coihue
+  hubo tres reemplazos de contenedor en diez horas, cada uno con ~3 h muertas, y una rama midió
+  9,93 h de reloj para 4,2 h de render: **42 % de ciclo**. Repartir por min/cuadro supone
+  contenedores vivos; con ese ciclo, una rama con la mitad de cuadros y un host estable termina
+  antes que una con buen ritmo y caídas, así que el ritmo medido hay que dividirlo por el ciclo
+  observado de ese contenedor. Y con el ciclo tan bajo, **afinar los cortes rinde menos que
+  mantener los renders vivos**: las horas de liberación con que se calcula un corte quedan
+  obsoletas en la caída siguiente.
 - El render es reanudable (`use_overwrite = False`): si se corta, borrar los cuadros
   marcadores vacíos (< 10 KB) y relanzar el mismo comando; sigue desde el último cuadro.
   Borrarlos no es cosmético: con `use_overwrite = False` **un marcador de 0 bytes cuenta como
