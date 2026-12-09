@@ -162,14 +162,22 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      **Vale sólo donde hay encuadre adaptable**, que es donde la dirección fija la distancia. En
      la sección de aproximación (s1) la casa va fuera del encuadre y la distancia cambia 2,8×
      (135 → 49 m): ahí manda la distancia, no la elevación, y aplicar el ancla da 2,1× de error.
-     Ojo con el porqué, que es fácil equivocarlo: **no** es que de lejos haya menos trigo. Las
-     tres bandas están calibradas para dar la misma cantidad de cañas por m² (190, 154 y 170), y
-     el docstring de `trigal()` cuenta que un primer intento con 57 en la de lejos se descartó
-     porque el trigal se raleaba con la distancia y se veía dónde terminaba; lo ralo de esa banda
-     son los puntos de instancia (5 matonas/m²), no las cañas. Lo que abarata es que **a esa
-     distancia la caña es subpíxel**: lo caro es el sombreado translúcido y las barbas, y eso se
-     paga sólo cuando la caña tiene píxeles propios. Con 30 mm a 720 px (0,052°/px), la
-     separación entre cañas de la banda de cerca mide 1 px a unos 80 m.
+     Lo que **sí** está medido en s1, sobre 100 deltas: el costo es **plano, o levemente
+     decreciente, de 135 a 65 m** — 1,98 min/cuadro en los primeros bloques, una loma de +6,7 %
+     a media distancia que no sale del ±0,2 de ruido del host, y de vuelta a 1,99. O sea que
+     acercarse **no encarece**, que es lo contrario de lo que se supuso al repartir.
+     **Lo que no hay es un mecanismo confirmado, y conviene no inventarlo.** Dos cosas que se
+     anotaron como explicación y no resisten la medición: que de lejos haya menos trigo (falso:
+     las tres bandas están calibradas a la misma cantidad de cañas por m² —190, 154 y 170— y el
+     docstring de `trigal()` cuenta que un primer intento con 57 en la de lejos se descartó
+     porque el trigal se raleaba con la distancia; lo ralo de esa banda son los puntos de
+     instancia, 5 matonas/m², no las cañas), y que la caña subpíxel abarate el cuadro de lejos
+     —el argumento es razonable (lo caro es el sombreado translúcido y las barbas, y con 30 mm a
+     720 px la separación entre cañas mide 1 px a unos 80 m) pero **predice una rampa al
+     acercarse que no aparece en los datos**. Una hipótesis que queda abierta, sin medir, es que
+     la casa desplace trigo: a 65 m tapa buena parte del encuadre y una pared difusa es más
+     barata que caña translúcida. Para repartir basta con lo medido: en s1 manda la distancia,
+     no la elevación, y el costo se puede tomar como constante.
   2. **El corte va por costo acumulado, no por cantidad de cuadros.** En s3 el costo sube hacia
      la cenital y en s5 baja al descender, así que los cortes caen en 101/240 y 87/192, no en la
      mitad. Partir por cantidad dejaba 11,4 h contra 9,3 en s3.
