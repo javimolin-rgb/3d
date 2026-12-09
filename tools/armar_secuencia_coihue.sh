@@ -20,13 +20,16 @@ TRAMOS=(
   output/casa_coihue_s2b.mp4
   output/casa_coihue_s3a.mp4
   output/casa_coihue_s3b.mp4
+  output/casa_coihue_s3c.mp4
   output/casa_coihue_s4.mp4
   output/casa_coihue_s5a.mp4
   output/casa_coihue_s5b.mp4
 )
-CUADROS=(240 144 48 101 139 144 87 105)  # lo que debe traer cada tramo; suman 1008 = 42 s a 24 fps
-# s2 va partida en dos contenedores (1-144 y 145-192), igual que s3 y s5; el empalme 144|145
-# es interno a la seccion y se verifica como los demas con tools/verificar_empalmes.py.
+CUADROS=(240 144 48 101 127 12 144 87 105)  # lo que debe traer cada tramo; suman 1008 = 42 s a 24 fps
+# s2 va partida en dos contenedores (1-144 y 145-192) y s3 en tres (1-101, 102-228, 229-240):
+# el tercer tramo de s3 salio de que el contenedor de 102-240 cayo en una maquina 2,1x mas lenta
+# que el resto de la flota. Los empalmes internos (144|145, 101|102, 228|229) se verifican como
+# los demas con tools/verificar_empalmes.py.
 
 falta=0
 for t in "${TRAMOS[@]}"; do
