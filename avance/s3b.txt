@@ -1,1 +1,1 @@
-  s3 cola 102-228 :  99 / 127 cuadros
+  s3 cola 102-215 :  99 / 114 cuadros

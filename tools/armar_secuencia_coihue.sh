@@ -20,16 +20,19 @@ TRAMOS=(
   output/casa_coihue_s2b.mp4
   output/casa_coihue_s3a.mp4
   output/casa_coihue_s3b.mp4
-  output/casa_coihue_s3c.mp4
+  output/casa_coihue_s3d.mp4   # 216-228: va ANTES que s3c, el orden es por cuadro, no alfabetico
+  output/casa_coihue_s3c.mp4   # 229-240
   output/casa_coihue_s4.mp4
   output/casa_coihue_s5a.mp4
   output/casa_coihue_s5b.mp4
 )
-CUADROS=(240 144 48 101 127 12 144 87 105)  # lo que debe traer cada tramo; suman 1008 = 42 s a 24 fps
-# s2 va partida en dos contenedores (1-144 y 145-192) y s3 en tres (1-101, 102-228, 229-240):
+CUADROS=(240 144 48 101 114 13 12 144 87 105)  # lo que debe traer cada tramo; suman 1008 = 42 s a 24 fps
+# s2 va partida en dos contenedores (1-144 y 145-192) y s3 en cuatro (1-101, 102-215, 216-228,
+# 229-240):
 # el tercer tramo de s3 salio de que el contenedor de 102-240 cayo en una maquina 2,1x mas lenta
 # que el resto de la flota. Los empalmes internos (144|145, 101|102, 228|229) se verifican como
-# los demas con tools/verificar_empalmes.py.
+# los demas con tools/verificar_empalmes.py. El cuarto tramo de s3 salio de que un contenedor
+# quedo libre y vivo mientras el del tramo largo arrastraba 2-3 h muertas por caida de host.
 
 falta=0
 for t in "${TRAMOS[@]}"; do
