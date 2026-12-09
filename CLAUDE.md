@@ -209,11 +209,18 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   2. **El corte va por costo acumulado, no por cantidad de cuadros.** En s3 el costo sube hacia
      la cenital y en s5 baja al descender, así que los cortes caen en 101/240 y 87/192, no en la
      mitad. Partir por cantidad dejaba 11,4 h contra 9,3 en s3.
-  3. **Las máquinas no rinden igual, y eso pesa más que el punto de corte.** Dos contenedores
+  3. **Un reinicio re-sortea el hardware, así que el reparto hay que re-anclarlo después de cada
+     caída.** No es que la máquina se degrade: es otra. En s3 de Coihue el contenedor de
+     reemplazo midió 4,37 min/cuadro donde el que se murió medía 2,68, con el mismo bpy, el mismo
+     comando y la misma escena: **1,63× más lento**, y el factor contra el modelo pasó de 0,571 a
+     0,796. O sea que el 1,74× con que se eligió un corte al principio era propiedad de un
+     contenedor que ya no existe, y seguir usándolo deja el reparto calibrado contra una máquina
+     muerta. Después de cada caída: pedir el ritmo nuevo de cada rama y recalcular los cortes.
+  4. **Las máquinas no rinden igual, y eso pesa más que el punto de corte.** Dos contenedores
      midiendo el mismo trabajo dieron 4,12 y 3,02 min/cuadro: 1,74×. Con el corte por costo puro
      las mitades de s3 quedaban en 9,9 y 5,7 h; igualando *tiempos* en vez de costo, en 7,2 y 7,3.
      Hay que **medir el ritmo de cada contenedor y recortar los rangos**, no suponer simetría.
-  4. **No promediar los dos primeros cuadros**: salen caros por cachés frías (en s2, 3,10 contra
+  5. **No promediar los dos primeros cuadros**: salen caros por cachés frías (en s2, 3,10 contra
      2,911 de la serie completa) y el primero además incluye el armado de escena. Ese armado
      **depende mucho de la máquina**, más que el render: es casi todo Python de un solo hilo,
      mientras que Cycles usa los cuatro núcleos, y entre contenedores fue de 12 a 44 s. Dos
@@ -222,7 +229,7 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      quedarse con la parte que no baja con los píxeles da armado **más** BVH (47 s); la
      diferencia son los ~3 s de BVH, que se pagan en cada cuadro. Por eso **un cuadro suelto no
      sirve para calibrar la velocidad de una máquina**: carga el armado encima.
-  5. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
+  6. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
      lineal sobre 8-15 cuadros da pendientes que proyectadas a la sección entera dan absurdos
      (−12 min/cuadro en s2, −6,3 en s1). Se descartan.
      **Pero la regla no vale cuando el cambio es mucho mayor que el ruido**: en s5 el costo cayó
@@ -231,7 +238,7 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      sirve para proyectar**: con la media (5,79) ese tramo cerraba a las 08:05 y con el régimen
      vigente a las 06:20. La media es el resumen correcto salvo que haya un salto mayor que el
      ruido, y entonces manda el régimen vigente.
-  6. **Hay un punto donde repartir deja de rendir**: cuando todas las ramas quedan parejas. En
+  7. **Hay un punto donde repartir deja de rendir**: cuando todas las ramas quedan parejas. En
      Coihue, bajar la rama más larga de 8,9 a 5,3 h con un contenedor más habría ganado 0,9 h,
      porque el cuello pasaba a ser otra rama. Y pasarle la cola a un contenedor **ocupado** no
      sirve: el cuello deja de ser el ritmo y pasa a ser su hora de liberación.
