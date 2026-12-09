@@ -122,6 +122,14 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   revisión con `send_later` como respaldo.
 - El render es reanudable (`use_overwrite = False`): si se corta, borrar los cuadros
   marcadores vacíos (< 10 KB) y relanzar el mismo comando; sigue desde el último cuadro.
+  Borrarlos no es cosmético: con `use_overwrite = False` **un marcador de 0 bytes cuenta como
+  cuadro hecho**, así que si queda ahí el cuadro se salta **en silencio** y el hueco aparece
+  recién al armar el video. Pasa en toda interrupción, y también al matar el proceso a propósito
+  para recortarle el rango.
+- `tools/render_<casa>.sh` **no pasa `--desde/--hasta`**: para recortar un tramo hay que lanzar
+  Blender directo replicando los mismos flags (`--vista dron --tramo <t> --res 720x1280
+  --samples 32 --out frames_<casa>/<t>/f_`) más el rango. Y `--out` es obligatorio: sin él
+  Blender aborta con `Couldn't create directory for file cuadro.png0001.png`.
 - Para saber si Blender sigue vivo no usar `pgrep -f` con el mismo texto del comando de espera
   (se encuentra a sí mismo); usar `ps aux | grep "<patrón>" | grep -v grep` y mirar `uptime`
   (0 min = el contenedor se reinició y hay que relanzar).
@@ -159,6 +167,13 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   1. **El costo del cuadro sigue a la elevación de la cámara**, y hay que anclarlo con dos
      mediciones propias (en Coihue: 14° → 4,15 min/cuadro, cenital a 89,5° → 6,20). El modelo
      predijo 6,18 min donde otro contenedor midió 6,00: 3 % de error, suficiente para repartir.
+     **Pero sólo cerca de las anclas: en el tramo intermedio sobreestima fuerte.** Con las dos
+     anclas de arriba, a ~69° de elevación el modelo pide 5,65 min/cuadro y la medición dio 3,9
+     —45 % de más—, porque el costo real cae **más rápido que lineal** y el ancla de la cenital
+     arrastra la recta hacia arriba en todo el tramo alto. Y ése es justo el tramo donde viven
+     s2, s3 y s5. Antes de repartir con el modelo conviene **re-anclarlo con una medición
+     intermedia** en vez de interpolar entre los extremos: sobreestimar el costo de una rama
+     hace que se le quite cola a quien no la necesitaba.
      **Vale sólo donde hay encuadre adaptable**, que es donde la dirección fija la distancia. En
      la sección de aproximación (s1) la casa va fuera del encuadre y la distancia cambia 2,8×
      (135 → 49 m): ahí manda la distancia, no la elevación, y aplicar el ancla da 2,1× de error.
@@ -210,6 +225,12 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   5. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
      lineal sobre 8-15 cuadros da pendientes que proyectadas a la sección entera dan absurdos
      (−12 min/cuadro en s2, −6,3 en s1). Se descartan.
+     **Pero la regla no vale cuando el cambio es mucho mayor que el ruido**: en s5 el costo cayó
+     de 6,3-6,7 en la cenital a ~4,0 al descender, que son 2 min, diez veces el ±0,2 del host. Eso
+     es cambio de régimen, no ruido, y ahí **la media de la serie completa no describe nada y no
+     sirve para proyectar**: con la media (5,79) ese tramo cerraba a las 08:05 y con el régimen
+     vigente a las 06:20. La media es el resumen correcto salvo que haya un salto mayor que el
+     ruido, y entonces manda el régimen vigente.
   6. **Hay un punto donde repartir deja de rendir**: cuando todas las ramas quedan parejas. En
      Coihue, bajar la rama más larga de 8,9 a 5,3 h con un contenedor más habría ganado 0,9 h,
      porque el cuello pasaba a ser otra rama. Y pasarle la cola a un contenedor **ocupado** no
