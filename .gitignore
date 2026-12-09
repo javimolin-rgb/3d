@@ -20,3 +20,5 @@ frames_boldo/
 venv-bpy/
 frames_coihue/
 PROGRESO_paralelo.txt
+render*.log
+frames_coihue/
