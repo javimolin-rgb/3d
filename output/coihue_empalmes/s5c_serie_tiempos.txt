@@ -1,0 +1,34 @@
+Casa Coihue s5, tramo 168-192 (25 cuadros). Costo por cuadro en minutos, de las marcas Saved: del render.log.
+El host se reemplazo una vez durante el tramo (19:01 -> 22:37, 3,6 h muertas), asi que van dos procesos.
+Un delta que cruza el reinicio no significa nada: el contador de Blender vuelve a cero.
+
+proceso 1: cuadros 168-188  n=20  media=5.843  desv=0.326
+  169:6.03  170:5.84  171:5.96  172:5.78  173:5.90  174:6.00  175:6.12  176:6.14  177:6.30  178:6.09  179:6.10  180:5.36  181:5.75  182:5.71  183:5.76  184:5.90  185:6.24  186:5.48  187:5.39  188:5.02
+proceso 2: cuadros 189-192  n=3  media=4.799  desv=0.368
+  190:4.39  191:4.91  192:5.10
+
+todos los deltas validos: n=23  media=5.707  desv=0.483
+
+OJO al proyectar otros tramos de s5 con esto: la receta tiene ~4,0 min/cuadro para el descenso,
+medido en otro host. Aca el final del descenso da 5,84 con una caida interna suave (6,03 en el
+169 a 5,02 en el 188, -17 %), no el salto 6,3-6,7 -> 4,0. Con una sola serie NO se puede separar
+maquina de contenido: un host 1,45x mas lento explica la diferencia entera, y en s2 se midio 1,33x
+entre hosts para el mismo contenido. Para cerrarlo hace falta el mismo rango en dos hosts, o la
+cenital y el descenso en el mismo host.
+
+Bases locales para juzgar empalmes (diferencia media absoluta RGB, PNG crudos):
+  f_0168 vs f_0169: 5.104   <- la que vale para el empalme 167|168 contra el f_0167 de s5b
+  f_0191 vs f_0192: 1.673
+La base cae 3x en 25 cuadros (el dron frena al cerrar la seccion), asi que cada empalme se juzga
+contra sus vecinos inmediatos y nunca contra una media del tramo.
+
+ACTUALIZACION, y apunta a que el ~4,0 de la receta esta bien y el host lento era el mio:
+los dos procesos de arriba corrieron en HOSTS DISTINTOS (el reemplazo de las 19:01-22:37), sobre
+cuadros contiguos del mismo descenso. Host A (169-188): 5,843. Host B (190-192): 4,799. Razon
+1,22x. Y el de B esta SOBREESTIMADO, porque sus tres deltas caen dentro de la ventana de arranque
+del proceso, que infla ~1,23x (ver receta): su regimen estable seria ~3,9, o sea justo el ~4,0 de
+la receta. Con eso la lectura mas probable es que el ~4,0 describe bien el descenso y que el 5,84
+era el host A siendo ~1,5x lento, no que la receta este mal. Sigue sin ser concluyente (3 deltas,
+y en la ventana de arranque), pero ya no hace falta inventar un cambio de contenido para
+explicarlo. Lo que cierra la pregunta del todo: 10-15 deltas en regimen del mismo rango en un
+segundo host.
