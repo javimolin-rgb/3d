@@ -149,6 +149,17 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   cuadro hecho**, así que si queda ahí el cuadro se salta **en silencio** y el hueco aparece
   recién al armar el video. Pasa en toda interrupción, y también al matar el proceso a propósito
   para recortarle el rango.
+- **Al recortarle el rango a un contenedor, actualizar también su relanzador automático**, no
+  sólo el Blender en marcha. Si el bucle de guardia lleva adentro el comando de relanzamiento con
+  el rango viejo, la próxima caída del host lo revive con ese rango y sigue rindiendo cuadros que
+  ya se le quitaron, **en silencio**: el recorte dura hasta la primera caída y nadie se entera
+  hasta contar los cuadros. Hay que cambiar a la vez el proceso, el relanzador, los contadores y
+  el bucle de espera.
+- **Dos tramos de la misma sección rendidos en contenedores distintos no pueden compartir
+  carpeta**: `tools/armar_video.sh` codifica **todos** los PNG de la carpeta que recibe, así que
+  si en `frames_<casa>/s3/` conviven los cuadros 1-101 y los 229-240 el MP4 sale con los dos
+  pedazos pegados. Cada tramo a su propia carpeta (`--out frames_<casa>/s3c/f_`, que conserva la
+  numeración del cuadro), y contar los PNG antes de codificar.
 - `tools/render_<casa>.sh` **no pasa `--desde/--hasta`**: para recortar un tramo hay que lanzar
   Blender directo replicando los mismos flags (`--vista dron --tramo <t> --res 720x1280
   --samples 32 --out frames_<casa>/<t>/f_`) más el rango. Y `--out` es obligatorio: sin él
@@ -236,7 +247,10 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      caída.** No es que la máquina se degrade: es otra. En s3 de Coihue el contenedor de
      reemplazo midió 4,37 min/cuadro donde el que se murió medía 2,68, con el mismo bpy, el mismo
      comando y la misma escena: **1,63× más lento**, y el factor contra el modelo pasó de 0,571 a
-     0,796. O sea que el 1,74× con que se eligió un corte al principio era propiedad de un
+     0,796. Ese 1,63× es el salto entre dos hosts, **no el rango**: al tercer reemplazo el mismo
+     tramo midió 6,11 min/cuadro (factor 1,074), o sea **2,28× entre el host más rápido y el más
+     lento** de los tres, y cada reemplazo salió peor que el anterior. Un factor medido vale sólo
+     para el host que lo midió; si se anota un número, que sea el rango. O sea que el 1,74× con que se eligió un corte al principio era propiedad de un
      contenedor que ya no existe, y seguir usándolo deja el reparto calibrado contra una máquina
      muerta. Después de cada caída: pedir el ritmo nuevo de cada rama y recalcular los cortes.
   4. **Las máquinas no rinden igual, y eso pesa más que el punto de corte.** Dos contenedores
