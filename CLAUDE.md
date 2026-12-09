@@ -149,6 +149,17 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   cuadro hecho**, así que si queda ahí el cuadro se salta **en silencio** y el hueco aparece
   recién al armar el video. Pasa en toda interrupción, y también al matar el proceso a propósito
   para recortarle el rango.
+- **Al recortarle el rango a un contenedor, actualizar también su relanzador automático**, no
+  sólo el Blender en marcha. Si el bucle de guardia lleva adentro el comando de relanzamiento con
+  el rango viejo, la próxima caída del host lo revive con ese rango y sigue rindiendo cuadros que
+  ya se le quitaron, **en silencio**: el recorte dura hasta la primera caída y nadie se entera
+  hasta contar los cuadros. Hay que cambiar a la vez el proceso, el relanzador, los contadores y
+  el bucle de espera.
+- **Dos tramos de la misma sección rendidos en contenedores distintos no pueden compartir
+  carpeta**: `tools/armar_video.sh` codifica **todos** los PNG de la carpeta que recibe, así que
+  si en `frames_<casa>/s3/` conviven los cuadros 1-101 y los 229-240 el MP4 sale con los dos
+  pedazos pegados. Cada tramo a su propia carpeta (`--out frames_<casa>/s3c/f_`, que conserva la
+  numeración del cuadro), y contar los PNG antes de codificar.
 - `tools/render_<casa>.sh` **no pasa `--desde/--hasta`**: para recortar un tramo hay que lanzar
   Blender directo replicando los mismos flags (`--vista dron --tramo <t> --res 720x1280
   --samples 32 --out frames_<casa>/<t>/f_`) más el rango. Y `--out` es obligatorio: sin él
