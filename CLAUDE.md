@@ -293,6 +293,13 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      si **n·p ≤ c·W**. En Coihue, con n = 50, c = 0,43 y receptores que se liberaban 2 h antes
      (W = 120), salía p ≤ 1,03 min/cuadro contra los ~3,1 reales: el recorte habría empujado la
      casa de 14:40 a 18:40. Mirar sólo la hora de liberación, sin el ritmo, lleva a empeorarla.
+     **Y con el host inestable aparece una tercera condición que pesa más que las dos: estar
+     vivo.** Un contenedor que ya cerró su sección y sigue de pie le gana a uno más rápido que
+     arrastra 2-3 h muertas por caída, aunque sea algo más lento en el mismo contenido. En Coihue
+     se le pasaron 13 cuadros cenitales de la rama más lenta a un contenedor que medía 6,2
+     min/cuadro contra los 6,11 del que los entregaba —o sea **peor ritmo**— y el cuello de la
+     casa bajó una hora, porque el que entregaba llevaba cuatro hosts y cuatro caídas. Cuando las
+     horas muertas superan el tiempo de render, la disponibilidad manda sobre el ritmo.
   El armado final, con los tramos que llegan de cada contenedor, va con
   `tools/armar_secuencia_coihue.sh` (comprueba cuadros y parámetros de codificación antes de pegar
   con `concat -c copy`) y los empalmes se juzgan con `tools/verificar_empalmes.py`.
