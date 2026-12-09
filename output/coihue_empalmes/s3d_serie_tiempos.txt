@@ -1,0 +1,29 @@
+s3d de Casa Coihue - serie de tiempos cuadro a cuadro (s3 216-228)
+
+Un solo proceso, sin caidas de host. bpy 5.0.1, --res 720x1280 --samples 32.
+
+f_0216  (1er cuadro: incluye el armado de escena, no sirve para el ritmo)
+f_0217   4.717 min  (2do cuadro: se excluye por convencion, pero aqui NO salio caro)
+f_0218   5.011 min
+f_0219   5.912 min
+f_0220   4.961 min
+f_0221   4.477 min
+f_0222   4.337 min
+f_0223   4.846 min
+f_0224   4.641 min
+f_0225   4.813 min
+f_0226   5.172 min
+f_0227   5.959 min
+f_0228   5.883 min
+
+utiles (sin el 1er cuadro ni el 2do): n=11  media 5.092 min/cuadro  rango 4.337-5.959
+todos los deltas: n=12  media 5.061 min/cuadro
+
+Nota: la regla de descartar los dos primeros cuadros vale igual, pero en este tramo el 2do
+(f_0217, 4,717) salio POR DEBAJO de la media de 5,092, no por encima. El castigo de caches
+frias no aparecio. Con 11 deltas utiles la media es la misma con o sin el (5,092 contra 5,061),
+asi que aqui el descarte no cambia nada; en un tramo corto conviene mirarlo antes de suponerlo.
+
+El costo sube hacia el final del tramo (4,3-4,8 en 221-225, 5,2-6,0 en 226-228): es la camara
+acercandose a la cenital, el mismo gradiente con que se reparte s3. Para juzgar el empalme
+228|229 la base buena es la de 227|228 (3,053), no la de 216|217 (3,886).

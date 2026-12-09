@@ -1,0 +1,7 @@
+Bases locales del tramo s3d (s3 216-228), sobre PNG crudos (rgb24, media absoluta RGB):
+
+s3d f_0216 vs f_0217 = 3.886    <- base para el empalme 215|216
+s3d f_0227 vs f_0228 = 3.053    <- base para el empalme 228|229
+
+Archivo propio en vez de una linea anadida a bases.txt: dos contenedores anadiendo al final
+del mismo archivo chocan en el merge, y el bucle de avance aborta el merge en conflicto.
