@@ -1,0 +1,18 @@
+# s1a (cuadros 1-204) — bases locales para juzgar el empalme 204|205
+# Medidas sobre los PNG crudos (ffmpeg -f rawvideo -pix_fmt rgb24), NO sobre el MP4:
+# H.264 predice entre cuadros vecinos y descuenta los pares que viven en el mismo
+# archivo, mientras que el par del empalme cruza dos codificaciones y no recibe ese
+# descuento. Diferencia media absoluta RGB por byte.
+#
+# par                 dif     nota
+f_0001 vs f_0002      4.236   arranque de la sección (135 m, cámara rápida)
+f_0203 vs f_0204      6.899   vecino inmediato del empalme con s1b (50,4 m)
+#
+# La vara para el empalme 204|205 es la SEGUNDA (6.899), no la primera: la diferencia
+# entre cuadros vecinos no es constante a lo largo de la toma. Acá sube de 4,2 a 6,9
+# dentro de la misma sección, o sea +63 %, porque la cámara va frenando pero el trigal
+# cercano ya ocupa casi todo el cuadro y se mueve con el viento. Juzgar el empalme
+# contra la base del arranque (4,236) haría leer un empalme limpio como un +60 %.
+#
+# Rendido con bpy 5.0.1, --res 720x1280 --samples 32, cuatro núcleos.
+# Cinco hosts distintos a lo largo de la sección (cuatro reemplazos de contenedor).
