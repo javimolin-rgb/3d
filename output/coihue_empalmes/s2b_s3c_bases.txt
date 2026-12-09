@@ -1,0 +1,18 @@
+Bases locales de los tramos s2b (145-192) y s3c (229-240), medidas sobre PNG crudos
+(ffmpeg -f rawvideo -pix_fmt rgb24), diferencia media absoluta RGB.
+
+s2b 145|146 = 7.553
+s2b 191|192 = 8.525
+s3c 229|230 = 2.906
+s3c 239|240 = 1.634
+
+Para que sirve cada una:
+- 145|146 es la vara del empalme 144|145 por mi lado; el otro lado es el f_0143|f_0144 de s2a
+  (7,558 segun su propia medicion). Ojo con el gradiente de esta seccion: s2a midio 2,202 al
+  principio y 7,558 al final, casi 4x, asi que la vara del empalme 144|145 es la del final de
+  s2a y la de aqui, no una media de la seccion.
+- 191|192 cierra s2 y no tiene empalme interno despues: el 192 es el ultimo cuadro de la seccion
+  y empalma con el primero de s3, que es un corte de seccion, no un empalme de reparto.
+- 229|230 es la vara del empalme 228|229 por mi lado; el otro lado es el f_0227|f_0228 de s3d.
+- 239|240 cierra s3 contra el primer cuadro de s4, que es post 2D sobre el ultimo cuadro de s3,
+  asi que tampoco es un empalme de reparto.
