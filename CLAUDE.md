@@ -212,9 +212,19 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      la sección de aproximación (s1) la casa va fuera del encuadre y la distancia cambia 2,8×
      (135 → 49 m): ahí manda la distancia, no la elevación, y aplicar el ancla da 2,1× de error.
      Lo que **sí** está medido en s1, sobre 100 deltas: el costo es **plano, o levemente
-     decreciente, de 135 a 65 m** — 1,98 min/cuadro en los primeros bloques, una loma de +6,7 %
-     a media distancia que no sale del ±0,2 de ruido del host, y de vuelta a 1,99. O sea que
-     acercarse **no encarece**, que es lo contrario de lo que se supuso al repartir.
+     decreciente, de 135 a 58 m** — 1,98 min/cuadro en los primeros bloques, una loma de +6,7 %
+     a media distancia que no sale del ±0,2 de ruido del host, y de vuelta a 1,99.
+     **Pero eso vale sólo hasta ~57 m: por debajo hay una rampa fuerte**, medida en el mismo
+     host (o sea con la máquina controlada) y monótona: 57,1 m → 1,92 min/cuadro y 51,1 m →
+     3,03, **+57 % en seis metros**, diez veces el ±0,2 de ruido. No es host enfermo, que
+     *abarata*. El último cuarto de s1 cuesta ~1,6× el primero, así que **repartir s1 por mitades
+     de cuadros parte mal**: los cuadros 150-240 valen mucho más que los 1-150 y el corte por
+     costo acumulado no cae por la mitad.
+     Esa rampa **revive el mecanismo del subpíxel con el umbral corregido**: el argumento era
+     bueno (lo caro es el sombreado translúcido y las barbas) y la constante estaba mal. El
+     umbral es **empírico, ~55 m con cañas de 30 mm a 720 px**, y no se deriva de la separación
+     entre cañas (7,3 cm a 190/m², que daba ~80 m y no aparecía): lo que se resuelve es la caña y
+     la barba, más finas que la separación.
      **Lo que no hay es un mecanismo confirmado, y conviene no inventarlo.** Dos cosas que se
      anotaron como explicación y no resisten la medición: que de lejos haya menos trigo (falso:
      las tres bandas están calibradas a la misma cantidad de cañas por m² —190, 154 y 170— y el
@@ -272,7 +282,13 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      quedarse con la parte que no baja con los píxeles da armado **más** BVH (47 s); la
      diferencia son los ~3 s de BVH, que se pagan en cada cuadro. Por eso **un cuadro suelto no
      sirve para calibrar la velocidad de una máquina**: carga el armado encima.
-  6. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
+  6. **Y la base contra la que se juzga un empalme puede variar mucho dentro de una sección.**
+     En s2 de Coihue la diferencia media entre cuadros vecinos pasó de **2,20 al principio a 7,56
+     al final**: casi 4×. Con la base del principio, un empalme perfectamente limpio habría leído
+     **+240 %**. Es el caso de s5 de Peumo (5,9 → 7,8) pero mucho más marcado, y confirma que la
+     vara tiene que ser el par de vecinos inmediatos de cada lado del empalme, nunca una media de
+     la sección.
+  7. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
      lineal sobre 8-15 cuadros da pendientes que proyectadas a la sección entera dan absurdos
      (−12 min/cuadro en s2, −6,3 en s1). Se descartan.
      **Pero la regla no vale cuando el cambio es mucho mayor que el ruido**: en s5 el costo cayó
@@ -281,7 +297,11 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      sirve para proyectar**: con la media (5,79) ese tramo cerraba a las 08:05 y con el régimen
      vigente a las 06:20. La media es el resumen correcto salvo que haya un salto mayor que el
      ruido, y entonces manda el régimen vigente.
-  7. **Hay un punto donde repartir deja de rendir**: cuando todas las ramas quedan parejas. En
+     Y al revés: **descartar los dos primeros cuadros no alcanza si la ventana es de cuatro.**
+     En s1 se anotó 1,92 min/cuadro con cuatro deltas que cayeron justo antes de la rampa; el
+     mismo host sobre 43 deltas dio 2,41. Una ventana corta no sólo tiene ruido: puede caer
+     entera dentro de un régimen que está por terminar.
+  8. **Hay un punto donde repartir deja de rendir**: cuando todas las ramas quedan parejas. En
      Coihue, bajar la rama más larga de 8,9 a 5,3 h con un contenedor más habría ganado 0,9 h,
      porque el cuello pasaba a ser otra rama. Y pasarle la cola a un contenedor **ocupado** no
      sirve: el cuello deja de ser el ritmo y pasa a ser su hora de liberación.
