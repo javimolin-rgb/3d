@@ -236,7 +236,10 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      caída.** No es que la máquina se degrade: es otra. En s3 de Coihue el contenedor de
      reemplazo midió 4,37 min/cuadro donde el que se murió medía 2,68, con el mismo bpy, el mismo
      comando y la misma escena: **1,63× más lento**, y el factor contra el modelo pasó de 0,571 a
-     0,796. O sea que el 1,74× con que se eligió un corte al principio era propiedad de un
+     0,796. Ese 1,63× es el salto entre dos hosts, **no el rango**: al tercer reemplazo el mismo
+     tramo midió 6,11 min/cuadro (factor 1,074), o sea **2,28× entre el host más rápido y el más
+     lento** de los tres, y cada reemplazo salió peor que el anterior. Un factor medido vale sólo
+     para el host que lo midió; si se anota un número, que sea el rango. O sea que el 1,74× con que se eligió un corte al principio era propiedad de un
      contenedor que ya no existe, y seguir usándolo deja el reparto calibrado contra una máquina
      muerta. Después de cada caída: pedir el ritmo nuevo de cada rama y recalcular los cortes.
   4. **Las máquinas no rinden igual, y eso pesa más que el punto de corte.** Dos contenedores
