@@ -129,8 +129,15 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   sea cuando volvió la flota, no cuando llegó el mensaje. Hay que contar con que una caída de
   host cuesta el tiempo que tarde la plataforma.
 - **Cuando el host está inestable, lo que manda es el ciclo de trabajo, no el ritmo.** En Coihue
-  hubo tres reemplazos de contenedor en diez horas, cada uno con ~3 h muertas, y una rama midió
-  9,93 h de reloj para 4,2 h de render: **42 % de ciclo**. Repartir por min/cuadro supone
+  hubo tres reemplazos de contenedor en diez horas, cada uno con ~3 h muertas, y dos ramas en
+  contenedores y ventanas distintas midieron lo mismo: 9,93 h de reloj para 4,2 h de render
+  (**42 %**) y 615 min de reloj para 263 min de deltas válidos del log (**43 %**). O sea que no es
+  rareza de un host: esa noche era propiedad de la flota.
+  La consecuencia práctica más útil: **toda ETA que salga de dividir cuadros restantes por
+  min/cuadro subestima por más del doble**, y hay que dividirla por el ciclo observado (en s1,
+  3,2 h de render puro eran 7,5 h de reloj). Si los números de un reparto se van al diablo, antes
+  de culpar al modelo de costo conviene medir el ciclo: lo que falla es que la mitad del reloj no
+  se renderiza. Repartir por min/cuadro supone
   contenedores vivos; con ese ciclo, una rama con la mitad de cuadros y un host estable termina
   antes que una con buen ritmo y caídas, así que el ritmo medido hay que dividirlo por el ciclo
   observado de ese contenedor. Y con el ciclo tan bajo, **afinar los cortes rinde menos que
@@ -258,6 +265,14 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      Coihue, bajar la rama más larga de 8,9 a 5,3 h con un contenedor más habría ganado 0,9 h,
      porque el cuello pasaba a ser otra rama. Y pasarle la cola a un contenedor **ocupado** no
      sirve: el cuello deja de ser el ritmo y pasa a ser su hora de liberación.
+     **El traspaso necesita las dos condiciones a la vez: que el receptor se libere temprano y
+     que no sea más lento que quien entrega.** Pasarle cuadros a una máquina más lenta agrega más
+     tiempo del que le quita al cuello, aunque se libere antes. La cuenta, con `n` cuadros de
+     cola, el receptor libre a la hora `T`, `W` los minutos de `T` hasta la ETA del cuello sin
+     recorte, `p` el ritmo puro del receptor y `c` el ciclo de trabajo: el traspaso sólo conviene
+     si **n·p ≤ c·W**. En Coihue, con n = 50, c = 0,43 y receptores que se liberaban 2 h antes
+     (W = 120), salía p ≤ 1,03 min/cuadro contra los ~3,1 reales: el recorte habría empujado la
+     casa de 14:40 a 18:40. Mirar sólo la hora de liberación, sin el ritmo, lleva a empeorarla.
   El armado final, con los tramos que llegan de cada contenedor, va con
   `tools/armar_secuencia_coihue.sh` (comprueba cuadros y parámetros de codificación antes de pegar
   con `concat -c copy`) y los empalmes se juzgan con `tools/verificar_empalmes.py`.
