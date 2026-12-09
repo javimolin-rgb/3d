@@ -129,8 +129,15 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   sea cuando volvió la flota, no cuando llegó el mensaje. Hay que contar con que una caída de
   host cuesta el tiempo que tarde la plataforma.
 - **Cuando el host está inestable, lo que manda es el ciclo de trabajo, no el ritmo.** En Coihue
-  hubo tres reemplazos de contenedor en diez horas, cada uno con ~3 h muertas, y una rama midió
-  9,93 h de reloj para 4,2 h de render: **42 % de ciclo**. Repartir por min/cuadro supone
+  hubo tres reemplazos de contenedor en diez horas, cada uno con ~3 h muertas, y dos ramas en
+  contenedores y ventanas distintas midieron lo mismo: 9,93 h de reloj para 4,2 h de render
+  (**42 %**) y 615 min de reloj para 263 min de deltas válidos del log (**43 %**). O sea que no es
+  rareza de un host: esa noche era propiedad de la flota.
+  La consecuencia práctica más útil: **toda ETA que salga de dividir cuadros restantes por
+  min/cuadro subestima por más del doble**, y hay que dividirla por el ciclo observado (en s1,
+  3,2 h de render puro eran 7,5 h de reloj). Si los números de un reparto se van al diablo, antes
+  de culpar al modelo de costo conviene medir el ciclo: lo que falla es que la mitad del reloj no
+  se renderiza. Repartir por min/cuadro supone
   contenedores vivos; con ese ciclo, una rama con la mitad de cuadros y un host estable termina
   antes que una con buen ritmo y caídas, así que el ritmo medido hay que dividirlo por el ciclo
   observado de ese contenedor. Y con el ciclo tan bajo, **afinar los cortes rinde menos que
