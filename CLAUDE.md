@@ -149,6 +149,16 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   cuadro hecho**, así que si queda ahí el cuadro se salta **en silencio** y el hueco aparece
   recién al armar el video. Pasa en toda interrupción, y también al matar el proceso a propósito
   para recortarle el rango.
+- **Un recorte mandado a un contenedor caído no se aplica**, y quien lo manda no puede saber
+  cuándo se leerá. En Coihue el mensaje que le quitaba a s1 los cuadros 205-240 se entregó
+  **3 h 20 después**, cuando su host volvió, y para entonces el relanzamiento automático ya había
+  rendido 15 de los cuadros caros: `tools/render_<casa>.sh <sección>` rinde la sección **entera**
+  por diseño, así que un contenedor que se relanza solo vuelve siempre a su rango original. La
+  regla de abajo —cambiar proceso, relanzador, contador y bucle a la vez— supone que **el que
+  recorta está despierto**, y en un reparto entre contenedores que se caen eso no se cumple. Lo
+  que lo cierra es invertir quién manda: que el **receptor** lea su rango de la rama en cada
+  relanzamiento (un `rango/<tramo>.txt` empujado junto a `avance/`) en vez de confiar en su
+  estado local.
 - **Al recortarle el rango a un contenedor, actualizar también su relanzador automático**, no
   sólo el Blender en marcha. Si el bucle de guardia lleva adentro el comando de relanzamiento con
   el rango viejo, la próxima caída del host lo revive con ese rango y sigue rindiendo cuadros que
