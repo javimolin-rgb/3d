@@ -307,6 +307,15 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      sirve para proyectar**: con la media (5,79) ese tramo cerraba a las 08:05 y con el régimen
      vigente a las 06:20. La media es el resumen correcto salvo que haya un salto mayor que el
      ruido, y entonces manda el régimen vigente.
+     **Ojo: ese ~4,0 del descenso es propiedad del host que lo midió, no del contenido.** Otro
+     contenedor midió el final del mismo descenso (s5 168-188, 20 deltas de un solo proceso) en
+     **5,84 de media, desv 0,326**, con una caída interna suave (6,03 → 5,02, −17 %) en vez del
+     salto que predice el régimen de arriba. Con una sola serie **no se puede separar máquina de
+     contenido**: entre hosts se midió 1,33× para el mismo contenido en s2, así que un host 1,45×
+     más lento explicaría la diferencia entera. La consecuencia práctica es que proyectar un
+     tramo de s5 con el ~4,0 **sin saber en qué host va a correr** puede errar por 1,5×: los 25
+     cuadros que parecían hora y media eran dos y media. Para cerrarlo haría falta medir el mismo
+     rango en dos hosts, o la cenital y el descenso en el mismo host.
      Y al revés: **descartar los dos primeros cuadros no alcanza si la ventana es de cuatro.**
      En s1 se anotó 1,92 min/cuadro con cuatro deltas que cayeron justo antes de la rampa; el
      mismo host sobre 43 deltas dio 2,41. Una ventana corta no sólo tiene ruido: puede caer
