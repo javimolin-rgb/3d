@@ -119,7 +119,30 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   timeout máximo, re-armándolo cuando expire). Si la sesión queda inactiva, el contenedor
   se suspende o reinicia y el render se corta.
 - Lanzar Blender separado de la sesión (`setsid nohup ... &`) y programar además una
-  revisión con `send_later` como respaldo.
+  revisión con `send_later` como respaldo. **Pero ojo con qué hace y qué no hace ese respaldo:
+  no acorta la caída.** Una tarea programada dentro de la sesión **no revive su propio
+  contenedor**: cuando el host se reemplaza, el disparo se encola y llega recién cuando el worker
+  vuelve por su cuenta (medido en Coihue: disparó a las 04:43 y se entregó a las 06:56, 2 h 14
+  encolado). Sirve para que al volver haya una instrucción esperando que relance el render, no
+  para detectar la caída antes. Tampoco la acorta un mensaje de otra sesión: se probó despertando
+  cuatro contenedores caídos y los cuatro volvieron **a la misma hora y con el mismo kernel**, o
+  sea cuando volvió la flota, no cuando llegó el mensaje. Hay que contar con que una caída de
+  host cuesta el tiempo que tarde la plataforma.
+- **Cuando el host está inestable, lo que manda es el ciclo de trabajo, no el ritmo.** En Coihue
+  hubo tres reemplazos de contenedor en diez horas, cada uno con ~3 h muertas, y dos ramas en
+  contenedores y ventanas distintas midieron lo mismo: 9,93 h de reloj para 4,2 h de render
+  (**42 %**) y 615 min de reloj para 263 min de deltas válidos del log (**43 %**). O sea que no es
+  rareza de un host: esa noche era propiedad de la flota.
+  La consecuencia práctica más útil: **toda ETA que salga de dividir cuadros restantes por
+  min/cuadro subestima por más del doble**, y hay que dividirla por el ciclo observado (en s1,
+  3,2 h de render puro eran 7,5 h de reloj). Si los números de un reparto se van al diablo, antes
+  de culpar al modelo de costo conviene medir el ciclo: lo que falla es que la mitad del reloj no
+  se renderiza. Repartir por min/cuadro supone
+  contenedores vivos; con ese ciclo, una rama con la mitad de cuadros y un host estable termina
+  antes que una con buen ritmo y caídas, así que el ritmo medido hay que dividirlo por el ciclo
+  observado de ese contenedor. Y con el ciclo tan bajo, **afinar los cortes rinde menos que
+  mantener los renders vivos**: las horas de liberación con que se calcula un corte quedan
+  obsoletas en la caída siguiente.
 - El render es reanudable (`use_overwrite = False`): si se corta, borrar los cuadros
   marcadores vacíos (< 10 KB) y relanzar el mismo comando; sigue desde el último cuadro.
   Borrarlos no es cosmético: con `use_overwrite = False` **un marcador de 0 bytes cuenta como
@@ -242,6 +265,14 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      Coihue, bajar la rama más larga de 8,9 a 5,3 h con un contenedor más habría ganado 0,9 h,
      porque el cuello pasaba a ser otra rama. Y pasarle la cola a un contenedor **ocupado** no
      sirve: el cuello deja de ser el ritmo y pasa a ser su hora de liberación.
+     **El traspaso necesita las dos condiciones a la vez: que el receptor se libere temprano y
+     que no sea más lento que quien entrega.** Pasarle cuadros a una máquina más lenta agrega más
+     tiempo del que le quita al cuello, aunque se libere antes. La cuenta, con `n` cuadros de
+     cola, el receptor libre a la hora `T`, `W` los minutos de `T` hasta la ETA del cuello sin
+     recorte, `p` el ritmo puro del receptor y `c` el ciclo de trabajo: el traspaso sólo conviene
+     si **n·p ≤ c·W**. En Coihue, con n = 50, c = 0,43 y receptores que se liberaban 2 h antes
+     (W = 120), salía p ≤ 1,03 min/cuadro contra los ~3,1 reales: el recorte habría empujado la
+     casa de 14:40 a 18:40. Mirar sólo la hora de liberación, sin el ritmo, lleva a empeorarla.
   El armado final, con los tramos que llegan de cada contenedor, va con
   `tools/armar_secuencia_coihue.sh` (comprueba cuadros y parámetros de codificación antes de pegar
   con `concat -c copy`) y los empalmes se juzgan con `tools/verificar_empalmes.py`.
