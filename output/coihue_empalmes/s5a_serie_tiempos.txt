@@ -1,0 +1,95 @@
+cuadros con Saved: 87
+f_0001  proc1     ---   1er cuadro del proceso 1
+f_0002  proc1   5.946 min 
+f_0003  proc1   5.826 min 
+f_0004  proc1   6.235 min 
+f_0005  proc2     ---   1er cuadro del proceso 2
+f_0006  proc2   6.302 min 
+f_0007  proc2   6.299 min 
+f_0008  proc2   5.946 min 
+f_0009  proc2   6.189 min 
+f_0010  proc2   6.645 min 
+f_0011  proc2   6.730 min 
+f_0012  proc2   6.363 min 
+f_0013  proc2   6.512 min 
+f_0014  proc2   6.389 min 
+f_0015  proc2   5.985 min 
+f_0016  proc2   5.974 min 
+f_0017  proc2   5.798 min 
+f_0018  proc2   6.169 min 
+f_0019  proc2   6.571 min 
+f_0020  proc2   5.951 min 
+f_0021  proc2   5.998 min 
+f_0022  proc2   5.983 min 
+f_0023  proc2   6.033 min 
+f_0024  proc2   6.063 min 
+f_0025  proc3     ---   1er cuadro del proceso 3
+f_0026  proc3   5.997 min 
+f_0027  proc3   5.281 min 
+f_0028  proc3   5.717 min 
+f_0029  proc3   5.578 min 
+f_0030  proc3   4.763 min 
+f_0031  proc3   4.607 min 
+f_0032  proc3   4.586 min 
+f_0033  proc3   3.783 min 
+f_0034  proc3   4.190 min 
+f_0035  proc3   4.425 min 
+f_0036  proc3   4.580 min 
+f_0037  proc3   4.242 min 
+f_0038  proc3   4.126 min 
+f_0039  proc3   4.333 min 
+f_0040  proc3   3.746 min 
+f_0041  proc3   3.705 min 
+f_0042  proc3   3.667 min 
+f_0043  proc3   3.280 min 
+f_0044  proc3   3.550 min 
+f_0045  proc3   3.059 min 
+f_0046  proc3   3.137 min 
+f_0047  proc3   3.043 min 
+f_0048  proc3   3.129 min 
+f_0049  proc3   3.067 min 
+f_0050  proc3   2.891 min 
+f_0051  proc3   2.916 min 
+f_0052  proc3   2.984 min 
+f_0053  proc3   2.576 min 
+f_0054  proc3   2.324 min 
+f_0055  proc4     ---   1er cuadro del proceso 4
+f_0056  proc4   3.431 min 
+f_0057  proc4   3.657 min 
+f_0058  proc4   3.706 min 
+f_0059  proc4   3.537 min 
+f_0060  proc4   3.512 min 
+f_0061  proc4   3.610 min 
+f_0062  proc4   3.531 min 
+f_0063  proc4   3.505 min 
+f_0064  proc4   3.077 min 
+f_0065  proc4   3.615 min 
+f_0066  proc4   3.533 min 
+f_0067  proc4   3.774 min 
+f_0068  proc4   3.684 min 
+f_0069  proc4   3.712 min 
+f_0070  proc4   3.505 min 
+f_0071  proc4   3.102 min 
+f_0072  proc4   2.973 min 
+f_0073  proc4   2.726 min 
+f_0074  proc4   3.134 min 
+f_0075  proc4   3.261 min 
+f_0076  proc4   3.288 min 
+f_0077  proc4   3.019 min 
+f_0078  proc4   2.755 min 
+f_0079  proc4   2.885 min 
+f_0080  proc4   3.126 min 
+f_0081  proc4   3.170 min 
+f_0082  proc4   3.264 min 
+f_0083  proc4   3.473 min 
+f_0084  proc4   3.666 min 
+f_0085  proc4   3.333 min 
+f_0086  proc4   2.938 min 
+f_0087  proc4   3.104 min 
+
+procesos: 4
+  proc1: n=2  media 6.031  min 5.826  max 6.235
+  proc2: n=18  media 6.200  min 5.798  max 6.730
+  proc3: n=28  media 3.832  min 2.324  max 5.717
+  proc4: n=31  media 3.328  min 2.726  max 3.774
+  todos (sin los 2 primeros de cada proceso): n=79  media 4.229 min/cuadro
