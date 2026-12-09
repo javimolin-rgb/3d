@@ -11,5 +11,4 @@ s3 229 240 frames_coihue/s3c
 s5 1 87 frames_coihue/s5a
 s5 88 167 frames_coihue/s5
 s5 168 192 frames_coihue/s5c
-s5 188 192 frames_coihue/s5d   (respaldo: cubre lo que le falta a s5c, caido)
 s5 88 167 frames_coihue/s5e    (respaldo del tramo de s5b, caido 14 h)
