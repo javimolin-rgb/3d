@@ -119,9 +119,40 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   timeout máximo, re-armándolo cuando expire). Si la sesión queda inactiva, el contenedor
   se suspende o reinicia y el render se corta.
 - Lanzar Blender separado de la sesión (`setsid nohup ... &`) y programar además una
-  revisión con `send_later` como respaldo.
+  revisión con `send_later` como respaldo. **Pero ojo con qué hace y qué no hace ese respaldo:
+  no acorta la caída.** Una tarea programada dentro de la sesión **no revive su propio
+  contenedor**: cuando el host se reemplaza, el disparo se encola y llega recién cuando el worker
+  vuelve por su cuenta (medido en Coihue: disparó a las 04:43 y se entregó a las 06:56, 2 h 14
+  encolado). Sirve para que al volver haya una instrucción esperando que relance el render, no
+  para detectar la caída antes. Tampoco la acorta un mensaje de otra sesión: se probó despertando
+  cuatro contenedores caídos y los cuatro volvieron **a la misma hora y con el mismo kernel**, o
+  sea cuando volvió la flota, no cuando llegó el mensaje. Hay que contar con que una caída de
+  host cuesta el tiempo que tarde la plataforma.
+- **Cuando el host está inestable, lo que manda es el ciclo de trabajo, no el ritmo.** En Coihue
+  hubo tres reemplazos de contenedor en diez horas, cada uno con ~3 h muertas, y dos ramas en
+  contenedores y ventanas distintas midieron lo mismo: 9,93 h de reloj para 4,2 h de render
+  (**42 %**) y 615 min de reloj para 263 min de deltas válidos del log (**43 %**). O sea que no es
+  rareza de un host: esa noche era propiedad de la flota.
+  La consecuencia práctica más útil: **toda ETA que salga de dividir cuadros restantes por
+  min/cuadro subestima por más del doble**, y hay que dividirla por el ciclo observado (en s1,
+  3,2 h de render puro eran 7,5 h de reloj). Si los números de un reparto se van al diablo, antes
+  de culpar al modelo de costo conviene medir el ciclo: lo que falla es que la mitad del reloj no
+  se renderiza. Repartir por min/cuadro supone
+  contenedores vivos; con ese ciclo, una rama con la mitad de cuadros y un host estable termina
+  antes que una con buen ritmo y caídas, así que el ritmo medido hay que dividirlo por el ciclo
+  observado de ese contenedor. Y con el ciclo tan bajo, **afinar los cortes rinde menos que
+  mantener los renders vivos**: las horas de liberación con que se calcula un corte quedan
+  obsoletas en la caída siguiente.
 - El render es reanudable (`use_overwrite = False`): si se corta, borrar los cuadros
   marcadores vacíos (< 10 KB) y relanzar el mismo comando; sigue desde el último cuadro.
+  Borrarlos no es cosmético: con `use_overwrite = False` **un marcador de 0 bytes cuenta como
+  cuadro hecho**, así que si queda ahí el cuadro se salta **en silencio** y el hueco aparece
+  recién al armar el video. Pasa en toda interrupción, y también al matar el proceso a propósito
+  para recortarle el rango.
+- `tools/render_<casa>.sh` **no pasa `--desde/--hasta`**: para recortar un tramo hay que lanzar
+  Blender directo replicando los mismos flags (`--vista dron --tramo <t> --res 720x1280
+  --samples 32 --out frames_<casa>/<t>/f_`) más el rango. Y `--out` es obligatorio: sin él
+  Blender aborta con `Couldn't create directory for file cuadro.png0001.png`.
 - Para saber si Blender sigue vivo no usar `pgrep -f` con el mismo texto del comando de espera
   (se encuentra a sí mismo); usar `ps aux | grep "<patrón>" | grep -v grep` y mirar `uptime`
   (0 min = el contenedor se reinició y hay que relanzar).
@@ -159,6 +190,13 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
   1. **El costo del cuadro sigue a la elevación de la cámara**, y hay que anclarlo con dos
      mediciones propias (en Coihue: 14° → 4,15 min/cuadro, cenital a 89,5° → 6,20). El modelo
      predijo 6,18 min donde otro contenedor midió 6,00: 3 % de error, suficiente para repartir.
+     **Pero sólo cerca de las anclas: en el tramo intermedio sobreestima fuerte.** Con las dos
+     anclas de arriba, a ~69° de elevación el modelo pide 5,65 min/cuadro y la medición dio 3,9
+     —45 % de más—, porque el costo real cae **más rápido que lineal** y el ancla de la cenital
+     arrastra la recta hacia arriba en todo el tramo alto. Y ése es justo el tramo donde viven
+     s2, s3 y s5. Antes de repartir con el modelo conviene **re-anclarlo con una medición
+     intermedia** en vez de interpolar entre los extremos: sobreestimar el costo de una rama
+     hace que se le quite cola a quien no la necesitaba.
      **Vale sólo donde hay encuadre adaptable**, que es donde la dirección fija la distancia. En
      la sección de aproximación (s1) la casa va fuera del encuadre y la distancia cambia 2,8×
      (135 → 49 m): ahí manda la distancia, no la elevación, y aplicar el ancla da 2,1× de error.
@@ -176,16 +214,36 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      720 px la separación entre cañas mide 1 px a unos 80 m) pero **predice una rampa al
      acercarse que no aparece en los datos**. Una hipótesis que queda abierta, sin medir, es que
      la casa desplace trigo: a 65 m tapa buena parte del encuadre y una pared difusa es más
-     barata que caña translúcida. Para repartir basta con lo medido: en s1 manda la distancia,
-     no la elevación, y el costo se puede tomar como constante.
+     barata que caña translúcida. Esa también se descartó al medir: los cuadros siguientes, en
+     máquina nueva y sobre el mismo tramo de distancia, volvieron a ~2,0. Para repartir basta con
+     lo medido: en s1 ni la elevación ni la distancia mueven el costo de forma medible entre 135
+     y 58 m, y se puede tomar como constante.
+     **Lo único que movió el costo de verdad fue un host enfermo**, y de ahí sale el criterio
+     para reconocerlo: una máquina a punto de ser reemplazada abarata los cuadros (en s1, un
+     bloque entero a 1,62 contra 1,98 de base, −17 %) y **el abaratamiento no se revierte al
+     seguir en la misma máquina pero sí desaparece al cambiar de host**. Si un tramo se pone
+     sospechosamente rápido, no lo anotes como dato de contenido hasta ver los cuadros siguientes
+     en una máquina recién arrancada.
+     Y para medir ritmos, **los contadores de `avance/` no sirven**: lagean en los dos extremos
+     (el bucle de push empuja cada tanto) y tras una caída el valor viejo se quedó corto respecto
+     de los cuadros que de verdad había en disco, así que dividir el salto de contador por el
+     reloj de pared sobrestima la velocidad —en s1 dio 1,57 min/cuadro donde el log decía 2,09—.
+     El ritmo se saca de las marcas de tiempo de `Saved:` en el `render.log` de cada tramo.
   2. **El corte va por costo acumulado, no por cantidad de cuadros.** En s3 el costo sube hacia
      la cenital y en s5 baja al descender, así que los cortes caen en 101/240 y 87/192, no en la
      mitad. Partir por cantidad dejaba 11,4 h contra 9,3 en s3.
-  3. **Las máquinas no rinden igual, y eso pesa más que el punto de corte.** Dos contenedores
+  3. **Un reinicio re-sortea el hardware, así que el reparto hay que re-anclarlo después de cada
+     caída.** No es que la máquina se degrade: es otra. En s3 de Coihue el contenedor de
+     reemplazo midió 4,37 min/cuadro donde el que se murió medía 2,68, con el mismo bpy, el mismo
+     comando y la misma escena: **1,63× más lento**, y el factor contra el modelo pasó de 0,571 a
+     0,796. O sea que el 1,74× con que se eligió un corte al principio era propiedad de un
+     contenedor que ya no existe, y seguir usándolo deja el reparto calibrado contra una máquina
+     muerta. Después de cada caída: pedir el ritmo nuevo de cada rama y recalcular los cortes.
+  4. **Las máquinas no rinden igual, y eso pesa más que el punto de corte.** Dos contenedores
      midiendo el mismo trabajo dieron 4,12 y 3,02 min/cuadro: 1,74×. Con el corte por costo puro
      las mitades de s3 quedaban en 9,9 y 5,7 h; igualando *tiempos* en vez de costo, en 7,2 y 7,3.
      Hay que **medir el ritmo de cada contenedor y recortar los rangos**, no suponer simetría.
-  4. **No promediar los dos primeros cuadros**: salen caros por cachés frías (en s2, 3,10 contra
+  5. **No promediar los dos primeros cuadros**: salen caros por cachés frías (en s2, 3,10 contra
      2,911 de la serie completa) y el primero además incluye el armado de escena. Ese armado
      **depende mucho de la máquina**, más que el render: es casi todo Python de un solo hilo,
      mientras que Cycles usa los cuatro núcleos, y entre contenedores fue de 12 a 44 s. Dos
@@ -194,13 +252,27 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      quedarse con la parte que no baja con los píxeles da armado **más** BVH (47 s); la
      diferencia son los ~3 s de BVH, que se pagan en cada cuadro. Por eso **un cuadro suelto no
      sirve para calibrar la velocidad de una máquina**: carga el armado encima.
-  5. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
+  6. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
      lineal sobre 8-15 cuadros da pendientes que proyectadas a la sección entera dan absurdos
      (−12 min/cuadro en s2, −6,3 en s1). Se descartan.
-  6. **Hay un punto donde repartir deja de rendir**: cuando todas las ramas quedan parejas. En
+     **Pero la regla no vale cuando el cambio es mucho mayor que el ruido**: en s5 el costo cayó
+     de 6,3-6,7 en la cenital a ~4,0 al descender, que son 2 min, diez veces el ±0,2 del host. Eso
+     es cambio de régimen, no ruido, y ahí **la media de la serie completa no describe nada y no
+     sirve para proyectar**: con la media (5,79) ese tramo cerraba a las 08:05 y con el régimen
+     vigente a las 06:20. La media es el resumen correcto salvo que haya un salto mayor que el
+     ruido, y entonces manda el régimen vigente.
+  7. **Hay un punto donde repartir deja de rendir**: cuando todas las ramas quedan parejas. En
      Coihue, bajar la rama más larga de 8,9 a 5,3 h con un contenedor más habría ganado 0,9 h,
      porque el cuello pasaba a ser otra rama. Y pasarle la cola a un contenedor **ocupado** no
      sirve: el cuello deja de ser el ritmo y pasa a ser su hora de liberación.
+     **El traspaso necesita las dos condiciones a la vez: que el receptor se libere temprano y
+     que no sea más lento que quien entrega.** Pasarle cuadros a una máquina más lenta agrega más
+     tiempo del que le quita al cuello, aunque se libere antes. La cuenta, con `n` cuadros de
+     cola, el receptor libre a la hora `T`, `W` los minutos de `T` hasta la ETA del cuello sin
+     recorte, `p` el ritmo puro del receptor y `c` el ciclo de trabajo: el traspaso sólo conviene
+     si **n·p ≤ c·W**. En Coihue, con n = 50, c = 0,43 y receptores que se liberaban 2 h antes
+     (W = 120), salía p ≤ 1,03 min/cuadro contra los ~3,1 reales: el recorte habría empujado la
+     casa de 14:40 a 18:40. Mirar sólo la hora de liberación, sin el ritmo, lleva a empeorarla.
   El armado final, con los tramos que llegan de cada contenedor, va con
   `tools/armar_secuencia_coihue.sh` (comprueba cuadros y parámetros de codificación antes de pegar
   con `concat -c copy`) y los empalmes se juzgan con `tools/verificar_empalmes.py`.
