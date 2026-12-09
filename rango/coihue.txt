@@ -11,4 +11,5 @@ s3 229 240 frames_coihue/s3c
 s5 1 87 frames_coihue/s5a
 s5 88 167 frames_coihue/s5
 s5 168 192 frames_coihue/s5c
-s5 88 167 frames_coihue/s5e    (respaldo del tramo de s5b, caido 14 h)
+s5 88 126 frames_coihue/s5e    (respaldo 1a mitad del tramo de s5b, caido)
+s5 127 167 frames_coihue/s5f   (respaldo 2a mitad, al contenedor que cerro s5c)
