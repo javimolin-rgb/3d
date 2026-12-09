@@ -16,14 +16,17 @@ cd "$(dirname "$0")/.."
 OUT="${1:-output/casa_coihue_secuencia.mp4}"
 TRAMOS=(
   output/casa_coihue_s1.mp4
-  output/casa_coihue_s2.mp4
+  output/casa_coihue_s2a.mp4
+  output/casa_coihue_s2b.mp4
   output/casa_coihue_s3a.mp4
   output/casa_coihue_s3b.mp4
   output/casa_coihue_s4.mp4
   output/casa_coihue_s5a.mp4
   output/casa_coihue_s5b.mp4
 )
-CUADROS=(240 192 101 139 144 87 105)     # lo que debe traer cada tramo; suman 1008 = 42 s a 24 fps
+CUADROS=(240 144 48 101 139 144 87 105)  # lo que debe traer cada tramo; suman 1008 = 42 s a 24 fps
+# s2 va partida en dos contenedores (1-144 y 145-192), igual que s3 y s5; el empalme 144|145
+# es interno a la seccion y se verifica como los demas con tools/verificar_empalmes.py.
 
 falta=0
 for t in "${TRAMOS[@]}"; do
