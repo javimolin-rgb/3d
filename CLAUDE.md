@@ -176,8 +176,21 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      720 px la separación entre cañas mide 1 px a unos 80 m) pero **predice una rampa al
      acercarse que no aparece en los datos**. Una hipótesis que queda abierta, sin medir, es que
      la casa desplace trigo: a 65 m tapa buena parte del encuadre y una pared difusa es más
-     barata que caña translúcida. Para repartir basta con lo medido: en s1 manda la distancia,
-     no la elevación, y el costo se puede tomar como constante.
+     barata que caña translúcida. Esa también se descartó al medir: los cuadros siguientes, en
+     máquina nueva y sobre el mismo tramo de distancia, volvieron a ~2,0. Para repartir basta con
+     lo medido: en s1 ni la elevación ni la distancia mueven el costo de forma medible entre 135
+     y 58 m, y se puede tomar como constante.
+     **Lo único que movió el costo de verdad fue un host enfermo**, y de ahí sale el criterio
+     para reconocerlo: una máquina a punto de ser reemplazada abarata los cuadros (en s1, un
+     bloque entero a 1,62 contra 1,98 de base, −17 %) y **el abaratamiento no se revierte al
+     seguir en la misma máquina pero sí desaparece al cambiar de host**. Si un tramo se pone
+     sospechosamente rápido, no lo anotes como dato de contenido hasta ver los cuadros siguientes
+     en una máquina recién arrancada.
+     Y para medir ritmos, **los contadores de `avance/` no sirven**: lagean en los dos extremos
+     (el bucle de push empuja cada tanto) y tras una caída el valor viejo se quedó corto respecto
+     de los cuadros que de verdad había en disco, así que dividir el salto de contador por el
+     reloj de pared sobrestima la velocidad —en s1 dio 1,57 min/cuadro donde el log decía 2,09—.
+     El ritmo se saca de las marcas de tiempo de `Saved:` en el `render.log` de cada tramo.
   2. **El corte va por costo acumulado, no por cantidad de cuadros.** En s3 el costo sube hacia
      la cenital y en s5 baja al descender, así que los cortes caen en 101/240 y 87/192, no en la
      mitad. Partir por cantidad dejaba 11,4 h contra 9,3 en s3.
