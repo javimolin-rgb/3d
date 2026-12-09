@@ -257,8 +257,14 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      midiendo el mismo trabajo dieron 4,12 y 3,02 min/cuadro: 1,74×. Con el corte por costo puro
      las mitades de s3 quedaban en 9,9 y 5,7 h; igualando *tiempos* en vez de costo, en 7,2 y 7,3.
      Hay que **medir el ritmo de cada contenedor y recortar los rangos**, no suponer simetría.
-  5. **No promediar los dos primeros cuadros**: salen caros por cachés frías (en s2, 3,10 contra
-     2,911 de la serie completa) y el primero además incluye el armado de escena. Ese armado
+  5. **No promediar los primeros ~10 cuadros de un proceso**: salen caros por cachés frías y el
+     primero además incluye el armado de escena. La ventana de arranque es **más larga de lo que
+     parece**: medida cuadro a cuadro en s2, los cuadros 2-6 del proceso dieron 3,760 de media y
+     los 8 siguientes 3,061, o sea **1,23× entre el arranque y el régimen estable**. La señal de
+     que ya estabilizó es la desviación, que baja de 0,33 a 0,082. Calibrar una máquina con sus
+     primeros cinco o diez cuadros la hace parecer un 20-25 % más lenta de lo que es, y eso
+     **infla las razones entre hosts**: un 1,33× medido así era en realidad 1,24× al comparar los
+     dos procesos completos del mismo host. Ese armado
      **depende mucho de la máquina**, más que el render: es casi todo Python de un solo hilo,
      mientras que Cycles usa los cuatro núcleos, y entre contenedores fue de 12 a 44 s. Dos
      formas de medirlo, que no miden lo mismo: restarle al cuadro 1 el costo medio de un cuadro
