@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Pega los tramos de Casa Coihue en la secuencia final, sin recodificar.
 #
-# Coihue se renderizó repartida en seis contenedores, así que llega en doce pedazos en vez de
-# cinco: s1 y s2 vienen partidas en dos, s5 en tres y s3 en cuatro. Cada pedazo se codificó por separado con
+# Coihue se renderizó repartida en seis contenedores, así que llega en catorce pedazos en vez de
+# cinco: s2 en dos, s1 y s5 en tres, s3 en cinco. Cada pedazo se codificó por separado con
 # `LOOK=dia tools/armar_video.sh ... 24`, y eso vale porque la corrección de color de ese script
 # **no depende del tiempo**: el `eq` es por cuadro y la viñeta va con `enable='lt(t,1000)'`, que
 # con el valor por defecto está activa en todo el clip. Por eso los pedazos salen con el mismo
@@ -16,11 +16,13 @@ cd "$(dirname "$0")/.."
 OUT="${1:-output/casa_coihue_secuencia.mp4}"
 TRAMOS=(
   output/casa_coihue_s1a.mp4   # 1-204
-  output/casa_coihue_s1b.mp4   # 205-240
+  output/casa_coihue_s1b.mp4   # 205-237
+  output/casa_coihue_s1c.mp4   # 238-240
   output/casa_coihue_s2a.mp4
   output/casa_coihue_s2b.mp4
   output/casa_coihue_s3a.mp4
-  output/casa_coihue_s3b.mp4
+  output/casa_coihue_s3b.mp4   # 102-210
+  output/casa_coihue_s3e.mp4   # 211-215
   output/casa_coihue_s3d.mp4   # 216-228: va ANTES que s3c, el orden es por cuadro, no alfabetico
   output/casa_coihue_s3c.mp4   # 229-240
   output/casa_coihue_s4.mp4
@@ -28,9 +30,9 @@ TRAMOS=(
   output/casa_coihue_s5b.mp4   # 88-167
   output/casa_coihue_s5c.mp4   # 168-192
 )
-CUADROS=(204 36 144 48 101 114 13 12 144 87 80 25)  # lo que debe traer cada tramo; suman 1008 = 42 s a 24 fps
-# Doce piezas: s1 partida en dos (1-204, 205-240), s2 en dos (1-144, 145-192) y s3 en cuatro
-# (1-101, 102-215, 216-228, 229-240). El reparto no fue de diseno: salio de que la flota
+CUADROS=(204 33 3 144 48 101 109 5 13 12 144 87 80 25)  # lo que debe traer cada tramo; suman 1008 = 42 s a 24 fps
+# Catorce piezas: s1 en tres (1-204, 205-237, 238-240), s2 en dos (1-144, 145-192), s3 en
+# cinco (1-101, 102-210, 211-215, 216-228, 229-240) y s5 en tres (1-87, 88-167, 168-192). El reparto no fue de diseno: salio de que la flota
 # reemplazo contenedores cada 2-3 h y las ramas caidas se le pasaron a los que estaban vivos.
 # el tercer tramo de s3 salio de que el contenedor de 102-240 cayo en una maquina 2,1x mas lenta
 # que el resto de la flota. Los once empalmes internos (204|205, 144|145, 101|102, 215|216, 228|229, 167|168 y los
@@ -38,7 +40,11 @@ CUADROS=(204 36 144 48 101 114 13 12 144 87 80 25)  # lo que debe traer cada tra
 # los demas con tools/verificar_empalmes.py. El cuarto tramo de s3 salio de que un contenedor
 # quedo libre y vivo mientras el del tramo largo arrastraba 2-3 h muertas por caida de host.
 # s5 tambien quedo en tres (1-87, 88-167, 168-192) por lo mismo: la cola de s5 llevaba 8 h caida
-# y se le paso a un contenedor que acababa de cerrar s2 y seguia de pie.
+# y se le paso a un contenedor que acababa de cerrar s2 y seguia de pie. Las dos colas de ocho
+# cuadros (s3 211-215 y s1 238-240) salieron de lo mismo: ocho cuadros en manos de un contenedor
+# vivo valen ~40 min, contra 2-8 h de espera en una rama caida, y una caida a mitad de camino en
+# un tramo de ocho cuadros cuesta minutos, no horas. El rango vigente de cada tramo esta en
+# rango/coihue.txt, que es lo que un contenedor debe leer al relanzarse.
 
 falta=0
 for t in "${TRAMOS[@]}"; do
