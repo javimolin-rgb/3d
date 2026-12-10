@@ -1,0 +1,8 @@
+Bases locales del tramo s5e (s5 88-126), sobre PNG crudos (ffmpeg -f rawvideo -pix_fmt rgb24),
+diferencia media absoluta RGB.
+
+s5e 88|89   = 7.882
+s5e 125|126 = 7.618
+
+- 88|89 es la vara del empalme 87|88 por este lado; el otro lado es el f_0086|f_0087 de s5a.
+- 125|126 es la vara del empalme 126|127 por este lado; el otro lado es el f_0127|f_0128 de s5f.
