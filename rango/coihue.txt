@@ -3,7 +3,7 @@ s1 205 240 frames_coihue/s1b
 s2 1 144 frames_coihue/s2a     ENTREGADO
 s2 145 192 frames_coihue/s2    ENTREGADO
 s3 1 101 frames_coihue/s3      ENTREGADO
-s3 102 215 frames_coihue/s3b
+s3 102 215 frames_coihue/s3b   ENTREGADO
 s3 216 228 frames_coihue/s3d   ENTREGADO
 s3 229 240 frames_coihue/s3c   ENTREGADO
 s5 1 87 frames_coihue/s5a      ENTREGADO
