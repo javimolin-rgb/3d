@@ -297,7 +297,10 @@ casa: `git fetch --all && git branch -a --sort=-committerdate`. Hoy:
      al final**: casi 4×. Con la base del principio, un empalme perfectamente limpio habría leído
      **+240 %**. Es el caso de s5 de Peumo (5,9 → 7,8) pero mucho más marcado, y confirma que la
      vara tiene que ser el par de vecinos inmediatos de cada lado del empalme, nunca una media de
-     la sección.
+     la sección. Y el gradiente puede ser mucho más brusco por cuadro: en los últimos 36 cuadros
+     de s1 la base cae de **6,78 a 1,56**, 4,3× en 36 cuadros, porque el dron frena al cerrar la
+     aproximación. O sea que no basta con medir la base "en esta sección": hay que medirla en el
+     par de vecinos pegado al empalme.
   7. **No extrapolar pendientes de ventanas cortas.** Con ±0,2 min de ruido del host, un ajuste
      lineal sobre 8-15 cuadros da pendientes que proyectadas a la sección entera dan absurdos
      (−12 min/cuadro en s2, −6,3 en s1). Se descartan.

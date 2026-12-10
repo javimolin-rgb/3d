@@ -1,0 +1,10 @@
+Bases locales del tramo s1b (s1 205-240), sobre PNG crudos (ffmpeg -f rawvideo -pix_fmt rgb24),
+diferencia media absoluta RGB.
+
+s1b 205|206 = 6.776
+s1b 239|240 = 1.561
+
+- 205|206 es la vara del empalme 204|205 por este lado; el otro lado es el f_0203|f_0204 de s1a
+  (6,899 segun su propia medicion).
+- 239|240 cierra s1 contra el primer cuadro de s2, que es un corte de seccion y no un empalme
+  de reparto.
