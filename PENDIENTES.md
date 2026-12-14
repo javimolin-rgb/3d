@@ -215,7 +215,13 @@ Es la familia **más barata de arrancar**: casi todo se hereda.
   distribución de las plantas en torno a la casa vs al resto del paisaje"*. El sitio pasó a ser
   tres anillos concéntricos graduados en altura (patio de grava 2,7 m, cubresuelos 5,4, arbustos
   7,4, seto 9,4), continuos adentro y rala la duna afuera, más cerco de tablillas en los tres
-  lados del mar. Fotos nuevas entregadas; **falta el visto bueno** antes del render largo.
+  lados del mar.
+  Tercera vuelta: *"bajar un poco los árboles"*, *"la vegetación en una playa es más vegetación
+  baja"*, *"que se alcanzara a ver la playa adelante"*, *"primera línea al mar"*. Se escalaron
+  todas las especies contra su alto medido (el techo del jardín pasó de 3,9 a ~1,7 m), el anillo
+  de borde se partió en alto-atrás / bajo-al-mar, y la orilla volvió de −42 (desde −52) para que
+  la playa entre en cuadro. Fotos nuevas entregadas; **falta el visto bueno** antes del render
+  largo.
 - 🔴 **Falta la lámina de planta para s4**: es la única casa sin planta publicada en el sitio, y
   tampoco está en el Drive. O la entrega el usuario, o se dibuja la planta **desde el propio
   modelo** (un corte horizontal en ortográfica), que es lo que se ofreció.

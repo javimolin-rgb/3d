@@ -390,6 +390,27 @@ muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
        repetido, se lee como borde aunque el encuadre la corte. Material propio y oscuro —con el
        tono de la pasarela las tablillas salían casi blancas y le robaban la vista a la casa.
     El patio pavimentado ayuda pero es secundario: va angosto y en grava cálida, no en losa gris.
+  - **Vegetación baja hacia el mar, alta sólo hacia atrás** (tercera vuelta de la revisión:
+    *"se puede bajar un poco los árboles, para que se vea una vegetación más real con el
+    entorno"*, *"la vegetación en una playa es más vegetación baja... los árboles que hay en una
+    playa o son palmeras o crecen hacia atrás de la playa"*, *"dejar como máximo arbustos chicos
+    y que se alcanzara a ver la playa adelante"*, *"lo primordial es esa sensación de primera
+    línea al mar"*). Tres cosas, y las tres se repiten en cualquier casa de playa:
+    1. **Escalar las plantas contra su alto medido, no a ojo.** Las alturas nativas de los
+       modelos de Poly Haven de este juego son: searsia 0,74–2,34 m, didelta 0,94–2,07, othonna
+       0,46–1,97, rooibos 0,31–0,53, doca 0,02–0,08, cheiridopsis 0,17–0,27, flor 0,27–0,40, roca
+       0,88. Están anotadas en el script. La versión anterior llevaba searsia a 1,5 y didelta a
+       1,9 —matas de 3,5 y 3,9 m— y el cliente las leyó como árboles. Hoy el techo del jardín
+       está en ~1,7 m.
+    2. **El anillo de borde se parte en dos según hacia dónde mira**: `seto` (alto) hacia atrás y
+       a los costados, `setob` (arbustos chicos, 0,4–0,8 m) hacia el mar, con
+       `frente = clamp((-1.3 - y) / 5)` repartiendo el mismo peso entre los dos. El perímetro
+       sigue dibujado en planta, pero no tapa la vista desde el deck ni desde el dron.
+    3. **La orilla vuelve del -52 al -42** y la ladera de 20 a 18 m. -52 resolvía "no en la
+       arena" pero sacaba la playa de cuadro, que era justo lo que más le gustaba de la primera
+       versión. -42 deja los ~11 m de meseta que necesita el antejardín completo y la playa
+       vuelve a entrar. La lección: **el antejardín se mide por lo que cabe entre el deck y el
+       borde de la duna, no alejando la orilla hasta que entre**.
   - Roca suelta: en la primera versión iba a diez veces la de Huingán; con el jardín puesto vuelve
     a quedar por debajo de ella (0,030), porque ya no es el elemento que puebla el suelo.
   - Cerro lejano **sin bosque** salvo junto a las casas vecinas, que es donde hay riego.

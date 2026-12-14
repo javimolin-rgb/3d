@@ -233,6 +233,11 @@ Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
   cubresuelos, arbustos medianos, seto alto— continuos y parejos, contra una duna rala y en
   manchones afuera; más un cerco de tablillas (`build_cerco()`) en los tres lados del mar. Ese
   contraste de patrón es lo que dibuja el perímetro; el cambio de suelo solo no alcanza.
+  **Y la vegetación va baja hacia el mar**: el anillo de borde se parte en `seto` (alto, atrás y
+  a los costados) y `setob` (arbustos chicos, hacia la playa), y las escalas de cada especie se
+  fijan contra su **alto medido** —están anotados en el script— porque a ojo salían matas de 3,9 m
+  que el cliente leyó como árboles. La orilla quedó en −42 (no −52): más lejos la playa se va de
+  cuadro y se pierde la primera línea al mar, que es lo que más les gusta.
   El detalle y lo que no funcionó están en `RECETA.md` §5 — leerlo antes de emplazar
   **cualquier** casa en una duna.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de

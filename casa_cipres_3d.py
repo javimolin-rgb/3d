@@ -59,12 +59,16 @@ GROUND = -0.545              # terreno bajo la casa: la base de los pilotes
 PISO = 0.00                  # piso terminado (en Huingán, 0,23)
 CUMBRERA = 5.23              # borde alto del techo de una agua, en x = L
 SEA = -5.0                   # nivel del mar (la casa está en una meseta de duna sobre la playa)
-SHORE_Y = -52.0              # orilla frente a la casa: la punta de la península.
+SHORE_Y = -42.0              # orilla frente a la casa: la punta de la península.
 # Revisión de Macarena sobre las primeras fotos: "la casa no puede ir justo sobre arena (no se
 # construye arriba de arena)" y "debe ir más atrás, tiene que tener un antejardín y desde ahí
 # hacia la playa". Antes la orilla quedaba en -33 y la meseta empezaba en d = BEACH + SLOPE_W =
 # 29 m, o sea a 4 m del deck: la casa se leía apoyada en el borde mismo de la duna. Con la
-# orilla en -52 y la ladera más ancha quedan ~19 m de meseta plantada por delante del deck.
+# orilla en -42 y la ladera algo más ancha quedan ~11 m de meseta plantada por delante del deck.
+# Segunda revisión: con la orilla en -52 la playa se iba de cuadro y se perdía lo que Macarena
+# más quería, *"esa sensación de primera línea al mar"*, *"la idea es que la casa esté en la playa
+# mirando el mar"*, *"bajar a la playa"*. -42 es el punto medio: el antejardín completo cabe entre
+# el deck y el borde de la duna, y de ahí baja directo a la playa, que vuelve a entrar en cuadro.
 SHORE_K = 420.0              # la orilla se abre hacia +Y a ambos lados: y = SHORE_Y + (x - XC)² / K
 XC = 6.0
 FPS = 24
@@ -703,7 +707,7 @@ def house_dist(x, y):
 
 FORE = 0.08     # pendiente de la orilla (bajo el agua y donde rompe la ola)
 BEACH = 13.0     # ancho de la playa (m)
-SLOPE_W = 20.0   # ancho de la ladera de la duna que sube desde la playa hasta la meseta
+SLOPE_W = 18.0   # ancho de la ladera de la duna que sube desde la playa hasta la meseta
 # El sitio, medido como distancia al rectángulo de la casa (house_dist), que da un rectángulo de
 # esquinas redondeadas: justo la forma de un patio. Revisión: "que el perímetro tipo patio quede
 # más marcado como en las imágenes" (la referencia es una casa de la costa central con el sitio
@@ -984,7 +988,7 @@ def build_vegetation(sand, bq, ph):
     """Pastos de duna y arbustos con nodos de geometría sobre el terreno cercano, según un
     atributo 'veg' (0 en la playa, la pasarela y bajo la casa; 1 en la duna)."""
     me = sand.data
-    veg, cam, pat, duna, j1, j2, seto = [], [], [], [], [], [], []
+    veg, cam, pat, duna, j1, j2, seto, setob = [], [], [], [], [], [], [], []
     for v in me.vertices:
         x, y = v.co.x, v.co.y
         d = shore_d(x, y)
@@ -1014,13 +1018,20 @@ def build_vegetation(sand, bq, ph):
                     * libre * meseta)
 
         g1, g2, g3 = anillo(PATIO - 0.2, J1), anillo(J1 - 0.8, J2), anillo(J2 - 0.8, SETO_1)
+        # El anillo de borde se parte en dos según hacia dónde mira: *"los árboles que hay en una
+        # playa o son palmeras o crecen hacia atrás de la playa"*, *"dejar como máximo arbustos
+        # chicos [hacia la playa] y que se alcanzara a ver la playa adelante"*. Así que lo alto va
+        # atrás y a los costados, y hacia el mar queda la versión baja del mismo anillo: el
+        # perímetro sigue dibujado, pero no tapa la vista desde el deck ni desde el dron.
+        frente = min(1.0, max(0.0, (-1.3 - y) / 5.0))
         j1.append(g1)
-        j2.append(g2)
-        seto.append(g3)
+        j2.append(g2 * (1.0 - 0.45 * frente))
+        seto.append(g3 * (1.0 - frente))
+        setob.append(g3 * frente)
         duna.append(max(0.0, min(1.0, w * (1.0 - pa))))
         veg.append(max(0.0, min(1.0, max(w, g1, g2, g3) * (1.0 - pa))))
     for nombre, datos in (("veg", veg), ("camino", cam), ("patio", pat), ("duna", duna),
-                          ("j1", j1), ("j2", j2), ("seto", seto)):
+                          ("j1", j1), ("j2", j2), ("seto", seto), ("setob", setob)):
         at = me.attributes.new(nombre, "FLOAT", "POINT")
         at.data.foreach_set("value", datos)
     ng = bpy.data.node_groups.new("Duna", "GeometryNodeTree")
@@ -1084,38 +1095,48 @@ def build_vegetation(sand, bq, ph):
         Lk.new(next(o for o in rs.outputs if o.type == "VALUE"), ins.inputs["Scale"])
         Lk.new(ins.outputs[0], join.inputs[0])
 
-    # --- la duna, fuera del sitio: rala, en manchones, mezcla de todo y de talla chica --------
-    # Playa del norte: el paisaje de afuera sigue siendo seco. Lo que cambió respecto de la
-    # primera versión no es que el lugar se haya puesto verde, sino que la casa tiene un sitio
-    # plantado y el sitio se distingue del paisaje.
-    scatter(bq["Grass_Tall_A"], 0.55, 1.1, 1.9, 21, 0.50, 0.64, 0.15, 0.12, "duna")
-    scatter(bq["Grass_Karl-foerster_B"], 0.16, 0.6, 1.0, 24, 0.52, 0.66, 0.25, 0.12, "duna")
+    # Alturas nativas de los modelos de Poly Haven, medidas (alto en metros, min..max de las
+    # variantes): searsia 0,74..2,34 | didelta 0,94..2,07 | othonna 0,46..1,97 | rooibos
+    # 0,31..0,53 | doca 0,02..0,08 | cheiridopsis 0,17..0,27 | flor 0,27..0,40 | roca 0,88.
+    # Las escalas de acá abajo están puestas contra esos números, no a ojo: la versión anterior
+    # llevaba searsia a 1,5 y didelta a 1,9, o sea matas de 3,5 y 3,9 m, y eso es lo que Macarena
+    # vio como "árboles" (*"se puede bajar un poco los árboles, para que se vea una vegetación más
+    # real con el entorno"*, *"la vegetación en una playa es más vegetación baja"*).
+
+    # --- la duna, fuera del sitio: rala, en manchones, de talla chica -------------------------
+    scatter(bq["Grass_Tall_A"], 0.55, 0.7, 1.2, 21, 0.50, 0.64, 0.15, 0.12, "duna")
+    scatter(bq["Grass_Karl-foerster_B"], 0.16, 0.5, 0.8, 24, 0.52, 0.66, 0.25, 0.12, "duna")
     scatter(ph["flor"], 0.03, 0.7, 1.1, 27, 0.60, 0.70, 0.20, 0.12, "duna")
-    scatter(ph["searsia"], 0.05, 0.8, 1.4, 31, 0.50, 0.66, 0.06, 0.06, "duna")
-    scatter(ph["didelta"], 0.09, 0.6, 1.2, 32, 0.44, 0.62, 0.05, 0.05, "duna")
-    scatter(ph["othonna"], 0.10, 0.9, 1.4, 34, 0.46, 0.64, 0.10, 0.06, "duna")
-    scatter(ph["rooibos"], 0.05, 1.2, 2.0, 35, 0.52, 0.68, 0.10, 0.06, "duna")
+    scatter(ph["searsia"], 0.05, 0.35, 0.60, 31, 0.50, 0.66, 0.06, 0.06, "duna")   # 0,3..1,4 m
+    scatter(ph["didelta"], 0.09, 0.30, 0.50, 32, 0.44, 0.62, 0.05, 0.05, "duna")   # 0,3..1,0 m
+    scatter(ph["othonna"], 0.10, 0.35, 0.60, 34, 0.46, 0.64, 0.10, 0.06, "duna")
+    scatter(ph["rooibos"], 0.05, 1.0, 1.6, 35, 0.52, 0.68, 0.10, 0.06, "duna")     # 0,3..0,85 m
     scatter(ph["doca"], 0.40, 1.4, 2.6, 36, 0.52, 0.62, 0.10, 0.02, "duna")
     scatter(ph["cheiri"], 0.25, 0.9, 1.5, 37, 0.44, 0.64, 0.15, 0.03, "duna")
     scatter(ph["roca"], 0.030, 0.3, 1.1, 40, 0.38, 0.60, 0.05, 0.40, "duna")
 
-    # --- el sitio: tres anillos graduados en altura -------------------------------------------
-    # Los umbrales de ruido van casi en cero (lo 0,02 / hi 0,20) para que cada anillo sea un manto
-    # parejo: el manchoneo es la firma de lo silvestre, y acá se quiere lo contrario. Cada especie
-    # vive en **un solo** anillo, así la altura crece hacia afuera y el jardín se lee ordenado
-    # desde el dron: rastrero contra el patio, mediano después, seto alto en el borde.
-    # Anillo 1 — cubresuelos y suculentas contra el patio
+    # --- el sitio: anillos graduados, y la gradación se lee en planta más que en altura -------
+    # Umbrales de ruido casi en cero para que cada anillo sea un manto parejo; cada especie vive
+    # en un solo anillo. La altura sigue creciendo hacia afuera, pero ahora el techo del jardín
+    # está en ~1,7 m y no en 3,9: es vegetación de playa.
+    # Anillo 1 — rastreras contra el patio (doca ~0,3 m, cheiridopsis ~0,6 m)
     scatter(ph["doca"], 7.0, 1.5, 2.4, 61, 0.02, 0.18, 0.5, 0.02, "j1")
-    scatter(ph["cheiri"], 4.4, 0.8, 1.3, 62, 0.02, 0.20, 0.6, 0.03, "j1")
+    scatter(ph["cheiri"], 2.8, 1.4, 2.1, 62, 0.02, 0.20, 0.6, 0.03, "j1")
+    scatter(bq["Grass_Karl-foerster_B"], 1.60, 0.45, 0.70, 67, 0.04, 0.26, 0.7, 0.10, "j1")
     scatter(ph["flor"], 0.80, 0.6, 1.0, 63, 0.10, 0.34, 0.7, 0.10, "j1")
-    # Anillo 2 — arbustos medianos
-    scatter(ph["didelta"], 1.90, 0.7, 1.2, 64, 0.02, 0.20, 0.5, 0.05, "j2")
-    scatter(ph["othonna"], 1.75, 0.9, 1.4, 65, 0.02, 0.22, 0.5, 0.06, "j2")
-    scatter(bq["Grass_Karl-foerster_B"], 2.30, 0.7, 1.1, 66, 0.04, 0.24, 0.6, 0.10, "j2")
-    # Anillo 3 — el seto que cierra el perímetro
-    scatter(ph["searsia"], 1.50, 0.9, 1.5, 51, 0.02, 0.18, 0.4, 0.04, "seto")
-    scatter(ph["rooibos"], 1.25, 1.1, 1.7, 52, 0.02, 0.20, 0.4, 0.04, "seto")
-    scatter(bq["Grass_Tall_A"], 3.10, 1.1, 1.8, 53, 0.02, 0.22, 0.5, 0.08, "seto")
+    # Anillo 2 — matas medianas (0,3..1,0 m)
+    scatter(ph["didelta"], 1.90, 0.32, 0.50, 64, 0.02, 0.20, 0.5, 0.05, "j2")
+    scatter(ph["othonna"], 1.75, 0.35, 0.55, 65, 0.02, 0.22, 0.5, 0.06, "j2")
+    scatter(bq["Grass_Karl-foerster_B"], 2.30, 0.55, 0.85, 66, 0.04, 0.24, 0.6, 0.10, "j2")
+    # Anillo 3a — borde hacia atrás y a los costados: lo más alto del sitio, ~1,2..1,7 m
+    scatter(ph["searsia"], 1.50, 0.50, 0.75, 51, 0.02, 0.18, 0.4, 0.04, "seto")
+    scatter(ph["rooibos"], 1.25, 1.8, 2.8, 52, 0.02, 0.20, 0.4, 0.04, "seto")
+    scatter(bq["Grass_Tall_A"], 3.10, 1.0, 1.5, 53, 0.02, 0.22, 0.5, 0.08, "seto")
+    # Anillo 3b — el mismo borde, pero hacia la playa: arbustos chicos, ~0,4..0,8 m, para que la
+    # playa y el mar se vean por encima desde el deck y desde el dron
+    scatter(ph["rooibos"], 2.20, 1.2, 1.8, 55, 0.02, 0.20, 0.4, 0.04, "setob")
+    scatter(ph["cheiri"], 1.60, 1.4, 2.1, 56, 0.02, 0.22, 0.5, 0.03, "setob")
+    scatter(bq["Grass_Karl-foerster_B"], 3.20, 0.5, 0.8, 57, 0.04, 0.24, 0.6, 0.10, "setob")
     Lk.new(join.outputs[0], go.inputs[0])
     md = sand.modifiers.new("Duna", "NODES")
     md.node_group = ng
