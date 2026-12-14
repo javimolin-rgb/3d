@@ -211,7 +211,11 @@ Es la familia **más barata de arrancar**: casi todo se hereda.
   vegetación continua y densidades ~4x, anillo pelado junto a la casa de 1,7 a 0,6 m, tono de
   tierra de 0,75 a 0,95, **ondas de viento apagadas donde hay jardín** y **dados de hormigón bajo
   cada pilote** (`build_fundaciones()`). Detalle y lo que no funcionó, en `RECETA.md` §5.
-  Fotos nuevas entregadas; **falta el visto bueno** antes de lanzar el render largo.
+  Segunda vuelta: *"que el perímetro tipo patio quede más marcado"* y *"más que pavimento es la
+  distribución de las plantas en torno a la casa vs al resto del paisaje"*. El sitio pasó a ser
+  tres anillos concéntricos graduados en altura (patio de grava 2,7 m, cubresuelos 5,4, arbustos
+  7,4, seto 9,4), continuos adentro y rala la duna afuera, más cerco de tablillas en los tres
+  lados del mar. Fotos nuevas entregadas; **falta el visto bueno** antes del render largo.
 - 🔴 **Falta la lámina de planta para s4**: es la única casa sin planta publicada en el sitio, y
   tampoco está en el Drive. O la entrega el usuario, o se dibuja la planta **desde el propio
   modelo** (un corte horizontal en ortográfica), que es lo que se ofreció.

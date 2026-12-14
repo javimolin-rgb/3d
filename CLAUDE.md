@@ -227,8 +227,14 @@ Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
   más atrás, tiene que tener un antejardín y desde ahí hacia la playa"*, *"en la playa pero no en
   arena desértica"*. Se alejó la orilla (`SHORE_Y` −52, `SLOPE_W` 20), se plantó un antejardín
   continuo de ~18 m alrededor de la casa, se apagaron las ondas de viento donde hay jardín y se
-  agregaron dados de hormigón bajo cada pilote (`build_fundaciones()`). El detalle y lo que no
-  funcionó están en `RECETA.md` §5 — leerlo antes de emplazar **cualquier** casa en una duna.
+  agregaron dados de hormigón bajo cada pilote (`build_fundaciones()`).
+  **Y el sitio se marca con el patrón de plantación, no con el pavimento** (segunda vuelta de la
+  misma revisión): tres anillos concéntricos con la casa y graduados en altura —patio de grava,
+  cubresuelos, arbustos medianos, seto alto— continuos y parejos, contra una duna rala y en
+  manchones afuera; más un cerco de tablillas (`build_cerco()`) en los tres lados del mar. Ese
+  contraste de patrón es lo que dibuja el perímetro; el cambio de suelo solo no alcanza.
+  El detalle y lo que no funcionó están en `RECETA.md` §5 — leerlo antes de emplazar
+  **cualquier** casa en una duna.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
   Poly Haven con `tools/get_assets_playa.sh`). Recorrido de dron por secciones (`SECCIONES` en el script):
   `setsid nohup tools/render_huingan.sh s1 [s2 ...] &` (cuadros en `frames_huingan/<sección>/`, avance en

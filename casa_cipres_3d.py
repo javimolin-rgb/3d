@@ -289,6 +289,17 @@ def sand_mat():
     # el atributo veg pinta de tierra el suelo plantado. Sube de 0,75 a 0,95 por la revisión:
     # donde hay jardín el suelo tiene que leerse como tierra firme, no como arena de playa.
     col = N.mix(N.math("MULTIPLY", at.outputs["Fac"], 0.95), col, soil)
+    # Patio: losa de piedra pasada, gris cálido, con junta y grano propios. Va **después** del
+    # tono de tierra y **antes** del sendero, porque el sendero cruza el patio y se ve encima.
+    # Es la mitad de lo que marca el perímetro del sitio (la otra mitad es el seto): sin cambio de
+    # suelo, el borde del patio sólo existe en la vegetación y a la altura del dron no se lee.
+    pt = n.new("ShaderNodeAttribute")
+    pt.attribute_name = "patio"
+    losa = N.noise(tc.outputs["Object"], 1.1, 4)
+    pav = N.mix(N.smooth(losa, 0.4, 0.62), (0.27, 0.235, 0.185), (0.36, 0.32, 0.26))
+    junta = N.smooth(N.noise(tc.outputs["Object"], 0.55, 2), 0.47, 0.50)
+    pav = N.mix(N.math("MULTIPLY", junta, 0.55), pav, (0.17, 0.16, 0.145))
+    col = N.mix(pt.outputs["Fac"], col, pav)
     # sendero: arena pisada, algo más oscura y con huellas
     cm = n.new("ShaderNodeAttribute")
     cm.attribute_name = "camino"
@@ -296,7 +307,8 @@ def sand_mat():
     col = N.mix(N.math("MULTIPLY", cm.outputs["Fac"], N.math("ADD", 0.6, N.math("MULTIPLY", steps, 0.3))), col,
                 (0.33, 0.28, 0.18))
     l.new(col, b.inputs["Base Color"])
-    l.new(N.math("ADD", 0.9, N.math("MULTIPLY", wet_f, -0.6)), b.inputs["Roughness"])
+    rug = N.math("ADD", 0.9, N.math("MULTIPLY", wet_f, -0.6))
+    l.new(N.math("ADD", rug, N.math("MULTIPLY", pt.outputs["Fac"], -0.22)), b.inputs["Roughness"])
     # ondas de viento: bandas distorsionadas sólo en arena seca
     wave = n.new("ShaderNodeTexWave")
     wave.bands_direction = "Y"
@@ -311,7 +323,9 @@ def sand_mat():
     grain = N.noise(tc.outputs["Object"], 60.0, 2)
     # ...y sólo donde no hay jardín: la arena voladora hace ondas, el suelo plantado no. Sin esto
     # el terreno del antejardín seguía leyéndose como playa pegada a la casa (revisión de Macarena).
-    sinveg = N.math("SUBTRACT", 1.0, N.math("MULTIPLY", at.outputs["Fac"], 0.92))
+    sinveg = N.math("MULTIPLY",
+                    N.math("SUBTRACT", 1.0, N.math("MULTIPLY", at.outputs["Fac"], 0.92)),
+                    N.math("SUBTRACT", 1.0, pt.outputs["Fac"]))
     h = N.math("ADD", N.math("MULTIPLY", N.math("MULTIPLY", wave.outputs["Fac"], sinveg),
                              N.math("MULTIPLY", N.smooth(d, 6, 10), 0.6)),
                N.math("MULTIPLY", grain, 0.25))
@@ -509,6 +523,9 @@ def materials():
         "roca": principled("Roca", (0.2, 0.19, 0.17), 0.85),
         "pasarela": boards_mat("Pasarela", (0.38, 0.32, 0.25), (0.55, 0.48, 0.38), "X", 4.0, 0.75, 0.4),
         "forro": principled("ForroVano", (0.035, 0.032, 0.03), 0.45),   # canto del vano (revisión 1)
+        # madera del cerco perimetral: gastada y oscura, para que dibuje el borde sin robarle
+        # protagonismo a la casa (con el tono de la pasarela, las tablillas quedaban casi blancas)
+        "cerco": principled("Cerco", (0.165, 0.140, 0.110), 0.82),
     }
     return M
 
@@ -687,6 +704,21 @@ def house_dist(x, y):
 FORE = 0.08     # pendiente de la orilla (bajo el agua y donde rompe la ola)
 BEACH = 13.0     # ancho de la playa (m)
 SLOPE_W = 20.0   # ancho de la ladera de la duna que sube desde la playa hasta la meseta
+# El sitio, medido como distancia al rectángulo de la casa (house_dist), que da un rectángulo de
+# esquinas redondeadas: justo la forma de un patio. Revisión: "que el perímetro tipo patio quede
+# más marcado como en las imágenes" (la referencia es una casa de la costa central con el sitio
+# dibujado por un seto corrido y el suelo pavimentado por dentro).
+# Lo que marca el perímetro no es el pavimento sino **cómo se distribuyen las plantas**: en el
+# sitio van en anillos concéntricos con la casa y graduados en altura (rastreras contra el patio,
+# arbustos medianos después, el seto alto en el borde), continuos y parejos; afuera, la duna va
+# rala y en manchones sueltos. Visto desde el dron esa diferencia de **patrón** —ordenado y
+# graduado contra disperso— es lo que dice dónde termina el sitio, mucho más que el cambio de
+# suelo. Los anillos se miden con house_dist, que da un rectángulo de esquinas redondeadas.
+PATIO = 2.7            # patio de grava contra la casa; angosto a propósito, no es el tema
+J1 = 5.4               # anillo 1: cubresuelos y suculentas, bajo, continuo
+J2 = 7.4               # anillo 2: arbustos medianos
+SETO_1 = 9.4           # anillo 3: el seto alto que cierra el perímetro
+CERCO = 9.8            # el cerco de madera, justo por fuera del seto
 
 
 def terrain_base(x, y):
@@ -722,7 +754,7 @@ def terrain_h(x, y):
     pd = path_dist(x, y)
     # dunas suaves en la meseta y en la ladera; se aplanan junto a la casa
     amp = min(1.0, max(0.0, (d - BEACH - 3) / 12.0)) * (0.9 + min(1.0, max(0.0, (d - 60) / 60.0)) * 1.8)
-    flat = min(1.0, max(0.0, (house_dist(x, y) - 1.0) / 8.0))
+    flat = min(1.0, max(0.0, (house_dist(x, y) - PATIO) / 7.0))   # el patio va plano del todo
     dn = noise.noise(Vector((x / 16.0, y / 12.0, 0.3))) + 0.4 * noise.noise(Vector((x / 5.0, y / 4.0, 1.7)))
     flat = min(flat, 0.3 + 0.7 * min(1.0, max(0.0, (pd - 1.0) / 4.0)))   # el sendero corta la duna
     if 8 < y < 140:
@@ -952,7 +984,7 @@ def build_vegetation(sand, bq, ph):
     """Pastos de duna y arbustos con nodos de geometría sobre el terreno cercano, según un
     atributo 'veg' (0 en la playa, la pasarela y bajo la casa; 1 en la duna)."""
     me = sand.data
-    veg, cam = [], []
+    veg, cam, pat, duna, j1, j2, seto = [], [], [], [], [], [], []
     for v in me.vertices:
         x, y = v.co.x, v.co.y
         d = shore_d(x, y)
@@ -963,21 +995,34 @@ def build_vegetation(sand, bq, ph):
             libre *= min(1.0, max(0.0, (road_dist(x, y) - 1.6) / 1.5))
         w *= libre
         cam.append(min(1.0, max(0.0, 1.4 - pd / 0.9)) if d > BEACH - 3 else 0.0)
-        # duna abierta: matas separadas, con manchones de ruido
-        w *= min(1.0, max(0.0, 0.55 + 1.3 * noise.noise(Vector((x / 7.0, y / 7.0, 2.2)))
-                          + 0.4 * noise.noise(Vector((x / 2.5, y / 2.5, 4.1)))))
-        # antejardín (revisión de Macarena): franja plantada de ~18 m alrededor de la casa, sobre la
-        # meseta, que separa el deck del borde de la duna. Acá la vegetación es continua y no por
-        # manchones —es jardín, no duna—, así que su peso se calcula aparte y se toma el mayor de
-        # los dos. Se corta igual contra la casa, el sendero y el camino de acceso.
-        gj = min(1.0, max(0.0, (18.0 - hd) / 7.0))
-        gj *= min(1.0, max(0.0, (d - BEACH - SLOPE_W * 0.5) / 5.0))    # no baja a la ladera ni a la playa
-        gj *= libre * (0.74 + 0.40 * noise.noise(Vector((x / 4.5, y / 4.5, 6.5))))
-        veg.append(max(0.0, min(1.0, max(w, gj))))
-    at = me.attributes.new("veg", "FLOAT", "POINT")
-    at.data.foreach_set("value", veg)
-    at = me.attributes.new("camino", "FLOAT", "POINT")
-    at.data.foreach_set("value", cam)
+        # duna abierta: rala y en manchones sueltos, que es el patrón contra el que se recorta el
+        # sitio. Si afuera hay la misma masa que adentro, el perímetro no existe.
+        w *= 0.42 * min(1.0, max(0.0, 0.55 + 1.3 * noise.noise(Vector((x / 7.0, y / 7.0, 2.2)))
+                                 + 0.4 * noise.noise(Vector((x / 2.5, y / 2.5, 4.1)))))
+        # ---- el sitio: patio y tres anillos de plantación ----------------------------
+        # El ruido que rompe el filo de los anillos es de amplitud chica a propósito: un jardín con
+        # bordes difusos vuelve a parecer duna. Dentro del sitio la plantación es **continua**, sin
+        # el ruido de manchones de la duna, y eso es lo que la lee como plantada y no como crecida.
+        hp = hd + 0.45 * noise.noise(Vector((x / 3.5, y / 3.5, 8.3)))
+        meseta = min(1.0, max(0.0, (d - BEACH - SLOPE_W * 0.5) / 5.0))   # el sitio no baja a la playa
+        pa = min(1.0, max(0.0, (PATIO - hp) / 0.7))
+        pat.append(pa)
+
+        def anillo(a, b):
+            """Peso de un anillo entre dos distancias a la casa, con los bordes suavizados."""
+            return (min(1.0, max(0.0, (hp - a) / 0.45)) * min(1.0, max(0.0, (b - hp) / 0.45))
+                    * libre * meseta)
+
+        g1, g2, g3 = anillo(PATIO - 0.2, J1), anillo(J1 - 0.8, J2), anillo(J2 - 0.8, SETO_1)
+        j1.append(g1)
+        j2.append(g2)
+        seto.append(g3)
+        duna.append(max(0.0, min(1.0, w * (1.0 - pa))))
+        veg.append(max(0.0, min(1.0, max(w, g1, g2, g3) * (1.0 - pa))))
+    for nombre, datos in (("veg", veg), ("camino", cam), ("patio", pat), ("duna", duna),
+                          ("j1", j1), ("j2", j2), ("seto", seto)):
+        at = me.attributes.new(nombre, "FLOAT", "POINT")
+        at.data.foreach_set("value", datos)
     ng = bpy.data.node_groups.new("Duna", "GeometryNodeTree")
     ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
@@ -986,7 +1031,7 @@ def build_vegetation(sand, bq, ph):
     join = N.new("GeometryNodeJoinGeometry")
     Lk.new(gi.outputs[0], join.inputs[0])
 
-    def scatter(obj, dens, smin, smax, seed, lo=0.4, hi=0.65, nscale=0.15, tilt=0.12):
+    def scatter(obj, dens, smin, smax, seed, lo=0.4, hi=0.65, nscale=0.15, tilt=0.12, attr="veg"):
         d = N.new("GeometryNodeDistributePointsOnFaces")
         d.inputs["Seed"].default_value = seed
         z = N.new("ShaderNodeTexNoise")
@@ -999,7 +1044,7 @@ def build_vegetation(sand, bq, ph):
         Lk.new(z.outputs["Fac"], r.inputs[0])
         na = N.new("GeometryNodeInputNamedAttribute")
         na.data_type = "FLOAT"
-        na.inputs["Name"].default_value = "veg"
+        na.inputs["Name"].default_value = attr
         mul = N.new("ShaderNodeMath")
         mul.operation = "MULTIPLY"
         Lk.new(r.outputs[0], mul.inputs[0])
@@ -1039,26 +1084,38 @@ def build_vegetation(sand, bq, ph):
         Lk.new(next(o for o in rs.outputs if o.type == "VALUE"), ins.inputs["Scale"])
         Lk.new(ins.outputs[0], join.inputs[0])
 
-    # Playa del norte, pero **no desierto**: la revisión de Macarena ("en la playa pero no en arena
-    # desértica", "puede ser con arena en vez de vegetación, son ideas a lo que me refiero de no
-    # literalmente en la arena") pide que el suelo alrededor de la casa se lea plantado. Respecto de
-    # la primera versión las densidades suben ~4x y los umbrales de ruido bajan, así que en el
-    # antejardín la vegetación hace manto y recién se abre en matas hacia la duna y la playa.
-    # El juego de especies sigue siendo el árido de Poly Haven (didelta, othonna y cheiridopsis son
-    # de Namaqualand): es jardín costero del norte, no pradera.
-    scatter(bq["Grass_Tall_A"], 2.6, 1.3, 2.2, 21, 0.38, 0.58)
-    scatter(bq["Grass_Karl-foerster_B"], 0.75, 0.6, 1.0, 24, 0.40, 0.60, 0.25)
-    scatter(ph["flor"], 0.14, 0.7, 1.1, 27, 0.48, 0.66, 0.2)
-    # arbustos: ya no aislados, pero tampoco matorral cerrado
-    scatter(ph["searsia"], 0.13, 0.8, 1.5, 31, 0.40, 0.60, 0.06, 0.06)
-    scatter(ph["didelta"], 0.26, 0.6, 1.2, 32, 0.34, 0.56, 0.05, 0.05)
-    scatter(ph["othonna"], 0.30, 0.9, 1.5, 34, 0.36, 0.58, 0.1, 0.06)
-    scatter(ph["rooibos"], 0.15, 1.3, 2.2, 35, 0.42, 0.62, 0.1, 0.06)
-    # suculentas: lo que cubre el suelo del jardín
-    scatter(ph["doca"], 2.6, 1.6, 3.0, 36, 0.40, 0.56, 0.1, 0.02)
-    scatter(ph["cheiri"], 1.7, 0.9, 1.5, 37, 0.34, 0.58, 0.15, 0.03)
-    # roca suelta: se mantiene, pero ya no es el elemento que puebla el suelo
-    scatter(ph["roca"], 0.030, 0.3, 1.1, 40, 0.38, 0.60, 0.05, 0.4)
+    # --- la duna, fuera del sitio: rala, en manchones, mezcla de todo y de talla chica --------
+    # Playa del norte: el paisaje de afuera sigue siendo seco. Lo que cambió respecto de la
+    # primera versión no es que el lugar se haya puesto verde, sino que la casa tiene un sitio
+    # plantado y el sitio se distingue del paisaje.
+    scatter(bq["Grass_Tall_A"], 0.55, 1.1, 1.9, 21, 0.50, 0.64, 0.15, 0.12, "duna")
+    scatter(bq["Grass_Karl-foerster_B"], 0.16, 0.6, 1.0, 24, 0.52, 0.66, 0.25, 0.12, "duna")
+    scatter(ph["flor"], 0.03, 0.7, 1.1, 27, 0.60, 0.70, 0.20, 0.12, "duna")
+    scatter(ph["searsia"], 0.05, 0.8, 1.4, 31, 0.50, 0.66, 0.06, 0.06, "duna")
+    scatter(ph["didelta"], 0.09, 0.6, 1.2, 32, 0.44, 0.62, 0.05, 0.05, "duna")
+    scatter(ph["othonna"], 0.10, 0.9, 1.4, 34, 0.46, 0.64, 0.10, 0.06, "duna")
+    scatter(ph["rooibos"], 0.05, 1.2, 2.0, 35, 0.52, 0.68, 0.10, 0.06, "duna")
+    scatter(ph["doca"], 0.40, 1.4, 2.6, 36, 0.52, 0.62, 0.10, 0.02, "duna")
+    scatter(ph["cheiri"], 0.25, 0.9, 1.5, 37, 0.44, 0.64, 0.15, 0.03, "duna")
+    scatter(ph["roca"], 0.030, 0.3, 1.1, 40, 0.38, 0.60, 0.05, 0.40, "duna")
+
+    # --- el sitio: tres anillos graduados en altura -------------------------------------------
+    # Los umbrales de ruido van casi en cero (lo 0,02 / hi 0,20) para que cada anillo sea un manto
+    # parejo: el manchoneo es la firma de lo silvestre, y acá se quiere lo contrario. Cada especie
+    # vive en **un solo** anillo, así la altura crece hacia afuera y el jardín se lee ordenado
+    # desde el dron: rastrero contra el patio, mediano después, seto alto en el borde.
+    # Anillo 1 — cubresuelos y suculentas contra el patio
+    scatter(ph["doca"], 7.0, 1.5, 2.4, 61, 0.02, 0.18, 0.5, 0.02, "j1")
+    scatter(ph["cheiri"], 4.4, 0.8, 1.3, 62, 0.02, 0.20, 0.6, 0.03, "j1")
+    scatter(ph["flor"], 0.80, 0.6, 1.0, 63, 0.10, 0.34, 0.7, 0.10, "j1")
+    # Anillo 2 — arbustos medianos
+    scatter(ph["didelta"], 1.90, 0.7, 1.2, 64, 0.02, 0.20, 0.5, 0.05, "j2")
+    scatter(ph["othonna"], 1.75, 0.9, 1.4, 65, 0.02, 0.22, 0.5, 0.06, "j2")
+    scatter(bq["Grass_Karl-foerster_B"], 2.30, 0.7, 1.1, 66, 0.04, 0.24, 0.6, 0.10, "j2")
+    # Anillo 3 — el seto que cierra el perímetro
+    scatter(ph["searsia"], 1.50, 0.9, 1.5, 51, 0.02, 0.18, 0.4, 0.04, "seto")
+    scatter(ph["rooibos"], 1.25, 1.1, 1.7, 52, 0.02, 0.20, 0.4, 0.04, "seto")
+    scatter(bq["Grass_Tall_A"], 3.10, 1.1, 1.8, 53, 0.02, 0.22, 0.5, 0.08, "seto")
     Lk.new(join.outputs[0], go.inputs[0])
     md = sand.modifiers.new("Duna", "NODES")
     md.node_group = ng
@@ -1097,6 +1154,51 @@ def build_fundaciones(M, coll):
     # playa por el cambio de suelo (plantado contra arena) y por el sendero, que es como se lee en
     # las referencias que mandó Macarena.
     print("fundaciones: %d dados" % len(dados))
+    build_cerco(M, coll)
+
+
+def build_cerco(M, coll):
+    """Cerco de tablillas de madera por fuera del seto, en los tres lados que miran al mar.
+
+    Segunda mitad de "que el perímetro tipo patio quede más marcado": el seto da la masa y el
+    cerco da la línea. Es el mismo cerco de la referencia —tablillas verticales separadas, no
+    tabique corrido—, y por eso funciona donde el sobrecimiento de piedra no funcionaba: una
+    tablilla es un elemento delgado y repetido, se lee como borde aunque el encuadre la corte.
+    Va sólo en los tres lados del mar; el lado de atrás queda abierto, que es por donde entra el
+    camino de acceso. Se abre además donde cruza el sendero a la playa.
+    """
+    x0, x1 = -0.5 - CERCO, L + 0.5 + CERCO
+    y0, y1 = -1.3 - CERCO, 10.54 + CERCO * 0.45      # atrás se corta antes: ahí entra el camino
+    tramos = []                                       # (x, y, eje) de cada tablilla
+    px = x0
+    while px < x1:                                    # lado del mar
+        tramos.append((px, y0, "x"))
+        px += 0.26
+    for xl in (x0, x1):                               # los dos costados
+        py = y0
+        while py < y1:
+            tramos.append((xl, py, "y"))
+            py += 0.26
+    verts, faces = [], []
+    puestas = 0
+    for (px, py, eje) in tramos:
+        if path_dist(px, py) < 1.6:                   # el sendero a la playa cruza el cerco
+            continue
+        h = 0.88 + 0.07 * noise.noise(Vector((px * 1.7, py * 1.7, 3.3)))
+        z = terrain_h(px, py) - 0.25
+        a, b = (0.045, 0.018) if eje == "x" else (0.018, 0.045)
+        base = len(verts)
+        for (dx, dy) in ((-a, -b), (a, -b), (a, b), (-a, b)):
+            verts.append((px + dx, py + dy, z))
+        for (dx, dy) in ((-a, -b), (a, -b), (a, b), (-a, b)):
+            verts.append((px + dx, py + dy, z + h))
+        faces += [(base, base + 1, base + 5, base + 4), (base + 1, base + 2, base + 6, base + 5),
+                  (base + 2, base + 3, base + 7, base + 6), (base + 3, base, base + 4, base + 7),
+                  (base + 4, base + 5, base + 6, base + 7)]
+        puestas += 1
+    if faces:
+        mesh_obj("Cipres_Cerco", verts, faces, M["cerco"], coll)
+    print("cerco: %d tablillas" % puestas)
 
 
 # ---------------------------------------------------------------- contexto: camino, vecinos, árboles

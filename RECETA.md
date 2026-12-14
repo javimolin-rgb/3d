@@ -368,7 +368,28 @@ muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
     Lo que **no** funcionó: un sobrecimiento de piedra en el borde del jardín, siguiendo la curva
     de la orilla a 34 m. Como cajas sueltas cada 0,9 m se lee como escombro, y como cinta continua
     cae justo en el borde inferior del cuadro en los encuadres `izq` y `der` y tampoco se entiende.
-    El antejardín se separa de la playa por el cambio de suelo y por el sendero, y alcanza.
+  - **El perímetro del sitio se marca con el patrón de plantación, no con el pavimento** (segunda
+    vuelta de la misma revisión: *"que el perímetro tipo patio quede más marcado como en las
+    imágenes"*, y después *"más que pavimento es la distribución de las plantas en torno a la casa
+    vs al resto del paisaje"*). El antejardín parejo de la primera corrección resolvía "no en la
+    arena" pero no dibujaba un sitio: era una mancha de matorral sin borde. Lo que lo dibuja:
+    1. **Tres anillos concéntricos con la casa, graduados en altura**, medidos con `house_dist`
+       —que da un rectángulo de esquinas redondeadas, justo la forma de un patio—: patio de grava
+       hasta 2,7 m, cubresuelos y suculentas hasta 5,4, arbustos medianos hasta 7,4 y el seto alto
+       hasta 9,4. Cada especie vive en **un solo** anillo, así la altura crece hacia afuera.
+    2. **Dentro del sitio la plantación es continua** (umbrales de ruido en 0,02–0,22, o sea manto
+       parejo) y **afuera la duna va rala y en manchones** (×0,42, umbrales 0,44–0,70). Ese
+       contraste de *patrón* —ordenado y graduado contra disperso— es lo que dice dónde termina el
+       sitio. Es más fuerte que cualquier cambio de suelo: con la duna igual de poblada que el
+       jardín, el borde no existe por más seto que se ponga.
+    3. El ruido que rompe el filo de los anillos va con amplitud chica (0,45 m) y las rampas de
+       borde en 0,45 m. Con bordes difusos el jardín vuelve a parecer duna.
+    4. **Cerco de tablillas** (`build_cerco()`) por fuera del seto, en los tres lados que miran al
+       mar; atrás queda abierto, que es por donde entra el camino. Es el cerco de la referencia, y
+       funciona donde el sobrecimiento no funcionaba: una tablilla es un elemento delgado y
+       repetido, se lee como borde aunque el encuadre la corte. Material propio y oscuro —con el
+       tono de la pasarela las tablillas salían casi blancas y le robaban la vista a la casa.
+    El patio pavimentado ayuda pero es secundario: va angosto y en grava cálida, no en losa gris.
   - Roca suelta: en la primera versión iba a diez veces la de Huingán; con el jardín puesto vuelve
     a quedar por debajo de ella (0,030), porque ya no es el elemento que puebla el suelo.
   - Cerro lejano **sin bosque** salvo junto a las casas vecinas, que es donde hay riego.
