@@ -17,7 +17,7 @@ detenerse en el ventanal.
 | Roble | 8,79 × 16,81 | 6,55 | dos aguas 32° | angosta y larga |
 | Maitén | 16,27 × 11,84 | **8,10** | 20° | la más alta, dos volúmenes |
 | Coihue | **19,81** × 13,76 | 5,15 | 16° | la más ancha |
-| Ciprés | 12,18 × 7,24 | 5,27 | **una agua** 2,58→5,27 | sobre pilotes |
+| Ciprés | 12,18 × 7,24 | 5,27 | **una agua** 2,58→5,27, a lo ancho | frente vidriado en trapecio |
 
 ---
 
@@ -94,9 +94,20 @@ convierte el trigo en el fondo permanente de la casa.
 
 ## Ciprés — playa del norte
 
-**Una sola agua que se levanta hacia la vista.** El techo arranca en 2,58 m atrás y sube hasta
-5,27 adelante: todo el volumen crece en la dirección en que se mira. Y está sobre pilotes a 0,5 m,
+**El frente vidriado es un trapecio: la casa crece mirando al mar.** Medido ya sobre el modelo
+(`tools/medir_stl.py` y los planos de vidrio de `assets/cipres/materiales_cipres.json`), el agua
+única **no cae hacia atrás sino a lo ancho de la fachada del mar**: los 12,18 m de frente arrancan
+en 2,58 m de alto en un extremo y terminan en 5,27 en el otro, con el ventanal subiendo con ellos
+hasta 4,18 m de paño en el extremo alto. Así el mismo living es de altura normal donde se come y
+de doble altura donde se mira el mar, sin cambiar de planta. Y está **sobre pilotes de 0,545 m**,
 así que se posa sobre la arena sin aplanar el terreno.
+
+Tiene además ventana en los **dos testeros** (x = 0,05 y x = 12,03; la del extremo alto sube a
+4,69 m) y una en la fachada de acceso: con el sol del norte, la casa se cruza de luz de lado a
+lado a lo largo del día.
+
+> Corregido contra el modelo: el borrador anterior decía que el techo subía *hacia* la vista
+> (de atrás hacia adelante). Sube **a lo largo** de la fachada que mira al mar.
 
 ---
 

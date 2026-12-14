@@ -101,7 +101,10 @@ hay que hacer de entrada:
 
 ## 2. Flujo
 
-1. **Modelo** → el usuario entrega un STL (exportado de SketchUp, en mm), en `stl/`.
+1. **Modelo** → el usuario entrega un STL (exportado de SketchUp, en mm), en `stl/`. Si en vez de
+   STL llega un **OBJ** (le pasó a Ciprés: `tools/obj_a_stl.py` lo convierte y, de paso, guarda los
+   planos de los materiales translúcidos, que son los vidrios, en
+   `assets/<nombre>/materiales_<nombre>.json`).
    `tools/extraer_<nombre>_stl.py` lo convierte en `assets/<nombre>/casa.blend` con materiales:
    el casco es una sola pieza y sus caras se pintan según normal y posición; el resto se separa
    en piezas y se clasifica por forma y zona de la planta. Las piezas densas se simplifican con
@@ -227,8 +230,11 @@ corte es un recurso de presentación, no un agujero en la casa.
 tiene que estar la sombra de la casa completa y nada más. Si se ven rectángulos sueltos sobre el
 suelo, son los vidrios.
 
-Está resuelto en `casa_roble_3d.py` (`section_groups()`); Lingue, Huingán, Peumo y Boldo todavía
-tienen la versión vieja, así que al derivar una casa nueva de ellas hay que llevarse el arreglo.
+Está resuelto en **`casa_cipres_3d.py`** (`section_groups()`, con `PODABLES`: la poda por nodos de
+geometría se limita al mobiliario de interior, que no proyecta sombra visible afuera); Lingue,
+Huingán, Peumo y Boldo todavía tienen la versión vieja, así que al derivar una casa nueva de ellas
+hay que llevarse el arreglo. Verificado en Ciprés con el cuadro de techo a medio abrir: una sola
+sombra de casa completa en la arena, sin rectángulos sueltos.
 
 **Y si se rehace s3, hay que regenerar s4.** La sección 4 no es render: es post 2D construido
 sobre el **último cuadro de s3** (`tools/plano_<casa>.py`). Si s3 se vuelve a renderizar y s4 no
@@ -286,7 +292,7 @@ En **orden de trabajo** (el acordado con el usuario; `PENDIENTES.md` dice qué f
 | 6 | **Roble** | Nieve tipo centro de ski | Nieve | hereda de Peumo | pendiente |
 | 7 | **Maitén** | Mar roca | Costa rocosa | `casa_huingan_3d.py` | pendiente |
 | 8 | **Coihue** | Campo, *que se note el trigo* | Campo | `casa_lingue_3d.py` | pendiente |
-| 9 | **Ciprés** | Playa del norte (más seco) | Playa | `casa_huingan_3d.py` ⚠️ | pendiente |
+| 9 | **Ciprés** | Playa del norte (más seco) | Playa | `casa_huingan_3d.py` ⚠️ | escena ✅, falta planta s4 |
 
 > ⚠️ **Ciprés**: el primer intento del proyecto fue una escena de **campo al atardecer**, que no
 > corresponde a su emplazamiento. Está archivado en `archivo/cipres_v1/` (ver el README de esa
@@ -329,11 +335,21 @@ muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
   contexto y la vegetación. Más casas vecinas y más cerca, costanera o calle pavimentada en vez
   de camino de tierra, postes y muros de contención, vegetación **domesticada** (césped, palmeras
   o especies ornamentales) en vez de matorral silvestre. La duna deja de ser salvaje.
-- *Ciprés* (**norte, seco**): mismo mar, clima opuesto. Casi nada de verde — arena y roca
-  desnudas, alguna mata rala y aislada. Luz más dura y vertical: subir `SUN_ELEV`, bajar
-  `aerosol_density` del cielo físico y **reducir la bruma** (`mist_settings.depth` más corto),
-  porque el aire seco del norte deja ver lejos con nitidez. Sombras más marcadas y contrastadas.
-  `flamingo_pan` es el HDRI más cercano a ese carácter árido. Arena más clara y amarilla.
+- *Ciprés* (**norte, seco**): resuelto en `casa_cipres_3d.py`. Mismo mar, clima opuesto. Lo que
+  se cambió sobre Huingán, todo parametrización:
+  - **HDRI `secluded_beach`, no `flamingo_pan`.** Flamingo pan es el más árido de los cinco, pero
+    al medirlo tiene el sol **en el horizonte** (0,3°), lo contrario de la luz dura y vertical que
+    pide el lugar; y el cielo físico tiene que llevar el sol al mismo sitio que el HDRI (§3), así
+    que no se puede subir por separado. secluded_beach es el de sol más alto (32,0°). **Medir el
+    HDRI antes de elegirlo**: el carácter de la imagen no dice dónde está su sol.
+  - `aerosol_density` **0,8** (Huingán, 2,0) y bruma **0,34 con escala 2200 m**, casi neutra
+    (Huingán, 0,62 con 900 m y azulada): el aire seco deja ver el cerro de enfrente nítido.
+  - Arena más clara y amarilla; vegetación a **un décimo** de la densidad, con umbrales de ruido
+    más altos para que salga en matas separadas y no en manto, y **diez veces más roca suelta**.
+  - Cerro lejano **sin bosque** salvo junto a las casas vecinas, que es donde hay riego.
+  - Madera **blanqueada por el sol** (más clara y gris) y `diffuse_bounces` **3**: la fachada de
+    acceso queda a contraluz todo el día —el sol viene del mar— y lo que la llena es el rebote de
+    la arena clara. Es la misma excepción que la nieve, por la misma razón de albedo alto.
 
 **Costa rocosa** (*Maitén*, "mar roca") — lo más cercano a Huingán: se hereda el océano completo
 (oleaje en tres escalas, espuma por profundidad). Lo que cambia es la orilla: en vez de la

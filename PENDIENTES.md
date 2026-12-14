@@ -107,7 +107,19 @@ Exportados de SketchUp, en mm, en la carpeta `stl/` del repo. Medidos con
 | Roble | 8,79 × 16,81 × 6,55 | 1.608.021 | 1.224, origen en x −31,5 y +21,4 |
 | Maitén | 16,27 × 11,84 × 8,10 | 1.426.653 | 298 |
 | Coihue | 19,81 × 13,76 × 5,15 | 1.767.804 | — |
-| **Ciprés** | — | — | 🔴 **falta** |
+| **Ciprés** | 12,18 × 10,74 × 5,77 | 1.405.751 | 2 (llegó como **OBJ**, ver abajo) |
+
+**Ciprés no llegó como STL sino como OBJ.** Está en el Drive de Neorigen como
+`ImageToStl.com_Modelo+Casa++Cipres.zip` (155 MB): un OBJ de 439 MB partido en **982.332 objetos**
+de una cara cada uno —que ningún importador digiere— más su MTL y 310 texturas.
+`tools/obj_a_stl.py` lo funde en una sola malla y escribe el STL binario que espera el resto del
+flujo (`stl/Modelo Casa Cipres.stl`, 70 MB, en el repo como los demás).
+
+El OBJ, además, trae **materiales**, y eso resultó ser más útil que una molestia: los que tienen
+`d < 1` son los vidrios, así que el conversor guarda sus planos en
+`assets/cipres/materiales_cipres.json` y el extractor sabe qué paño es de vidrio sin adivinarlo
+por el espesor. Hace falta: las mamparas de los baños miden 1 cm, lo mismo que las caras de una
+hoja de puerta, y clasificándolas por grosor salían de madera.
 
 Los dos archivos de **Peumo son la misma casa**: masa principal idéntica, difieren en 1.224
 triángulos (el ventanal) y en dónde está posicionada en el espacio. No son dos plantas distintas.
@@ -179,11 +191,20 @@ Es la familia **más barata de arrancar**: casi todo se hereda.
 - 🟡 Vegetación ornamental (césped, palmeras o especies de jardín). La que hay es matorral
   silvestre.
 
-**Falta para Ciprés (norte, seco):**
-- 🟢 Nada que descargar: `flamingo_pan_2k.exr` ya está y es el más árido de los cinco. Hay que
-  medirle el `HDRI_SUN_U` y la elevación del sol.
-- 🟡 Ajustes de clima seco: menos bruma, sol más alto, sombras más duras, arena más clara, casi
-  nada de verde. Es parametrizar lo que ya existe, no construir cosas nuevas.
+**Ciprés (norte, seco) — ✅ escena hecha, falta la planta de s4.**
+- ✅ Modelo: bajado del Drive, convertido y extraído (`assets/cipres/casa.blend`).
+- ✅ HDRI: **no es `flamingo_pan`**. Medido con `tools/medir_sol_hdri.py`, su sol está en el
+  horizonte (`SUN_ELEV` = 0,3°), justo lo contrario de la luz dura y vertical que pide el
+  emplazamiento, y como el cielo físico tiene que llevar el sol al mismo sitio que el HDRI no se
+  puede subir por separado. Se usa **`secluded_beach`** (0,6420 / 32,0°), el de sol más alto de
+  los cinco de costa; la aridez la ponen la arena, la vegetación y la bruma, que sí se parametrizan.
+- ✅ Clima seco: `aerosol_density` 0,8 (Huingán, 2,0), bruma 0,34 con escala 2200 m y casi neutra
+  (Huingán, 0,62 con 900 m y azulada), arena más clara y amarilla, vegetación a un décimo de la
+  densidad y diez veces más roca suelta, cerro lejano sin bosque salvo junto a las casas vecinas,
+  madera blanqueada por el sol y `diffuse_bounces` 3 (la arena clara es la que llena la sombra).
+- 🔴 **Falta la lámina de planta para s4**: es la única casa sin planta publicada en el sitio, y
+  tampoco está en el Drive. O la entrega el usuario, o se dibuja la planta **desde el propio
+  modelo** (un corte horizontal en ortográfica), que es lo que se ofreció.
 - Ojo: **no partir de `archivo/cipres_v1/`**, que es campo al atardecer y está archivado.
 
 ### Costa rocosa — para **Maitén**
@@ -295,16 +316,15 @@ con huellas en la nieve, útil si se quiere un día plano.
 
 ## Resumen
 
-Los HDRI y los STL ya **no bloquean a nadie**, salvo el de Ciprés. Lo que queda, en el orden de
-trabajo acordado:
+Los HDRI y los modelos ya **no bloquean a nadie**. Lo que queda, en el orden de trabajo acordado:
 
 | # | Casa | Lo que bloquea |
 |---|---|---|
-| — | todas | ✅ STL recibidos, salvo **Ciprés** 🔴; plantas de s4 bajadas del sitio, salvo Ciprés |
+| — | todas | ✅ modelos recibidos (Ciprés, como OBJ); plantas de s4 bajadas del sitio, salvo Ciprés |
 | 3 | **Peumo** | Material de nieve con SSS + nieve en las ramas |
 | 4 | ~~Boldo~~ | ✅ hecho; sólo falta la lámina de planta para s4 |
 | 5 | **Mañío** | Contexto urbano y vegetación ornamental |
 | 6 | **Roble** | Hereda la nieve de Peumo; falta contexto de montaña |
 | 7 | **Maitén** | Reescribir la orilla rocosa y la espuma contra la piedra |
 | 8 | **Coihue** | Conseguir trigo y resolver viento |
-| 9 | **Ciprés** | 🔴 **Falta el STL**; lo demás es solo parametrizar Huingán |
+| 9 | **Ciprés** | ✅ escena hecha y fotos de aprobación entregadas; falta la **planta de s4** |

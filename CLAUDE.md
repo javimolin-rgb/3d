@@ -1,7 +1,7 @@
 # Renders 3D Neorigen
 
-Escenas de Blender (Cycles) generadas por script: `casa_cipres_3d.py`, `casa_lingue_3d.py` y
-`casa_huingan_3d.py`.
+Escenas de Blender (Cycles) generadas por script: `casa_lingue_3d.py`, `casa_huingan_3d.py`,
+`casa_peumo_3d.py`, `casa_boldo_3d.py` y `casa_cipres_3d.py`.
 
 ## Si piden "hacer el modelo de Casa X"
 
@@ -19,14 +19,25 @@ Emplazamiento de cada casa, en orden de trabajo (detalle en `RECETA.md` §5):
 6. Roble — nieve tipo centro de ski
 7. Maitén — mar roca
 8. Coihue — campo, que se note el trigo
-9. Ciprés — playa del norte (más seco) ⚠️
+9. Ciprés — playa del norte (más seco) ⚠️ — escena ✅, falta la planta de s4
 
 ⚠️ El primer Ciprés (campo al atardecer) **no** corresponde a su emplazamiento y está archivado
 en `archivo/cipres_v1/`: no partir de ahí, Ciprés se rehace desde Huingán.
 
 **`PENDIENTES.md`** dice qué falta para cada casa antes de poder empezar, con las medidas reales
-de cada STL. Los STL están en `stl/` (falta solo el de Ciprés) y los HDRI de todas las familias
+de cada STL. Los STL están en `stl/` (ya están los nueve) y los HDRI de todas las familias
 ya se bajan con `tools/get_assets_hdri.sh`.
+
+**Si el modelo llega como OBJ y no como STL** (le pasó a Ciprés: el Drive tiene
+`ImageToStl.com_Modelo+Casa++Cipres.zip`, un OBJ de 439 MB partido en 982.332 objetos de una cara),
+pasarlo por **`tools/obj_a_stl.py`**: funde la malla y escribe el STL binario que espera el resto
+del flujo. Y aprovechar lo que el OBJ trae de más: los materiales con `d < 1` **son los vidrios**,
+y el conversor guarda sus planos en `assets/<casa>/materiales_<casa>.json`. Sin eso, el vidrio hay
+que adivinarlo por el espesor y sale mal (las mamparas de baño miden 1 cm, igual que las caras de
+una hoja de puerta: se clasifican como madera).
+
+**La planta de Ciprés sí hay que pedirla**: es la única de las nueve que el sitio no publica y
+que tampoco está en el Drive. Las demás, no:
 
 **Las plantas sin cotas de la sección 4 ya no hay que pedirlas**: el sitio las publica y
 `tools/get_planos_web.py` las baja a `assets/<casa>/planta_sin_cotas.png` (ocho de las nueve;
@@ -81,8 +92,9 @@ para los rayos de cámara** (`Light Path > Is Camera Ray`). Si no, lo que queda 
 deja de existir también para el sol: el techo no proyecta sombra, pero los vidrios sí, y quedan
 **los marcos de las ventanas volando sobre el suelo**, despegados de la casa y cada vez más
 arriba a medida que el corte sube. El corte es un recurso de presentación, no un agujero en la
-casa. Cómo revisarlo está en `RECETA.md` §3; hoy sólo `casa_roble_3d.py` lo tiene resuelto, así
-que al partir una casa nueva desde Lingue, Huingán, Peumo o Boldo hay que llevarse el arreglo.
+casa. Cómo revisarlo está en `RECETA.md` §3; hoy lo tiene resuelto **`casa_cipres_3d.py`**
+(`section_groups()` y la lista `PODABLES`), así que al partir una casa nueva desde Lingue,
+Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
 
 ## Renders de video (largos)
 
@@ -199,6 +211,16 @@ que al partir una casa nueva desde Lingue, Huingán, Peumo o Boldo hay que lleva
   sobre el agua son ~29 cuadros/hora; acercándose baja a 21 (entra más bosque y más reflejo); en
   la cenital sube a 38, porque desde arriba casi no entra bosque. s1 tardó 9,5 h, s2 8 h, s3 7 h
   y s5 6 h, en cuatro núcleos.
+- Casa Ciprés (playa del norte, seca): `casa_cipres_3d.py`, heredada de Huingán. El modelo llegó
+  como OBJ: `tools/obj_a_stl.py` → `stl/Modelo Casa Cipres.stl` → `tools/extraer_cipres_stl.py` →
+  `assets/cipres/casa.blend`. Misma planta que Huingán (12,18 × 9,24) pero **techo de una sola
+  agua** que sube a lo ancho de la fachada del mar (2,58 → 5,27 m) y piso en z = 0,00 sobre
+  pilotes de 0,545. Recursos: `tools/get_assets_playa.sh`. HDRI **secluded_beach**, no
+  flamingo_pan (ver `RECETA.md` §5). Secciones con
+  `setsid nohup tools/render_cipres.sh s1 [s2 ...] &`. Es la primera casa con las **dos revisiones
+  obligatorias resueltas**: `forrar_vanos_ventanas()` (los paños del frente vienen sin marco) y el
+  corte sólo para rayos de cámara. No necesita `cerrar_puerta_acceso()`: en este modelo las hojas
+  vienen cerradas, y `--vista puertas` lo verifica listándolas contra el plano de su muro.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
   Poly Haven con `tools/get_assets_playa.sh`). Recorrido de dron por secciones (`SECCIONES` en el script):
   `setsid nohup tools/render_huingan.sh s1 [s2 ...] &` (cuadros en `frames_huingan/<sección>/`, avance en

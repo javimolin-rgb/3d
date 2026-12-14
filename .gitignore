@@ -18,3 +18,6 @@ frames_peumo/
 PROGRESO_RENDER.txt.tmp
 frames_boldo/
 venv-bpy/
+
+frames_cipres/
+assets/cipres/*.stl
