@@ -199,9 +199,19 @@ Es la familia **más barata de arrancar**: casi todo se hereda.
   puede subir por separado. Se usa **`secluded_beach`** (0,6420 / 32,0°), el de sol más alto de
   los cinco de costa; la aridez la ponen la arena, la vegetación y la bruma, que sí se parametrizan.
 - ✅ Clima seco: `aerosol_density` 0,8 (Huingán, 2,0), bruma 0,34 con escala 2200 m y casi neutra
-  (Huingán, 0,62 con 900 m y azulada), arena más clara y amarilla, vegetación a un décimo de la
-  densidad y diez veces más roca suelta, cerro lejano sin bosque salvo junto a las casas vecinas,
-  madera blanqueada por el sol y `diffuse_bounces` 3 (la arena clara es la que llena la sombra).
+  (Huingán, 0,62 con 900 m y azulada), arena más clara y amarilla, cerro lejano sin bosque salvo
+  junto a las casas vecinas, madera blanqueada por el sol y `diffuse_bounces` 3 (la arena clara
+  es la que llena la sombra).
+- ✅ **Antejardín (revisión de Macarena, 2026-12-14).** Las primeras fotos llevaban la vegetación
+  a un décimo y la roca suelta a diez veces, siguiendo la receta ("arena y roca desnudas"), y la
+  revisión las rechazó: *"la casa no puede ir justo sobre arena (no se construye arriba de
+  arena)"*, *"debe ir más atrás, tiene que tener un antejardín y desde ahí hacia la playa"*, *"en
+  la playa pero no en arena desértica"*. Se corrigió: orilla a −52 m y ladera de 20 m (quedan
+  ~19 m de meseta plantada por delante del deck), peso `veg` propio para el jardín con
+  vegetación continua y densidades ~4x, anillo pelado junto a la casa de 1,7 a 0,6 m, tono de
+  tierra de 0,75 a 0,95, **ondas de viento apagadas donde hay jardín** y **dados de hormigón bajo
+  cada pilote** (`build_fundaciones()`). Detalle y lo que no funcionó, en `RECETA.md` §5.
+  Fotos nuevas entregadas; **falta el visto bueno** antes de lanzar el render largo.
 - 🔴 **Falta la lámina de planta para s4**: es la única casa sin planta publicada en el sitio, y
   tampoco está en el Drive. O la entrega el usuario, o se dibuja la planta **desde el propio
   modelo** (un corte horizontal en ortográfica), que es lo que se ofreció.

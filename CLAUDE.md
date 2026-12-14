@@ -19,7 +19,7 @@ Emplazamiento de cada casa, en orden de trabajo (detalle en `RECETA.md` §5):
 6. Roble — nieve tipo centro de ski
 7. Maitén — mar roca
 8. Coihue — campo, que se note el trigo
-9. Ciprés — playa del norte (más seco) ⚠️ — escena ✅, falta la planta de s4
+9. Ciprés — playa del norte, **con antejardín** ⚠️ — escena ✅, falta la planta de s4
 
 ⚠️ El primer Ciprés (campo al atardecer) **no** corresponde a su emplazamiento y está archivado
 en `archivo/cipres_v1/`: no partir de ahí, Ciprés se rehace desde Huingán.
@@ -221,6 +221,14 @@ Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
   obligatorias resueltas**: `forrar_vanos_ventanas()` (los paños del frente vienen sin marco) y el
   corte sólo para rayos de cámara. No necesita `cerrar_puerta_acceso()`: en este modelo las hojas
   vienen cerradas, y `--vista puertas` lo verifica listándolas contra el plano de su muro.
+  Fotos de aprobación con `tools/fotos_cipres.sh` (`output/cipres_propuesta/`).
+  **La casa no va apoyada en la arena.** La primera versión seguía la receta al pie ("arena y roca
+  desnudas") y la revisión del cliente la rechazó: *"no se construye arriba de arena"*, *"debe ir
+  más atrás, tiene que tener un antejardín y desde ahí hacia la playa"*, *"en la playa pero no en
+  arena desértica"*. Se alejó la orilla (`SHORE_Y` −52, `SLOPE_W` 20), se plantó un antejardín
+  continuo de ~18 m alrededor de la casa, se apagaron las ondas de viento donde hay jardín y se
+  agregaron dados de hormigón bajo cada pilote (`build_fundaciones()`). El detalle y lo que no
+  funcionó están en `RECETA.md` §5 — leerlo antes de emplazar **cualquier** casa en una duna.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
   Poly Haven con `tools/get_assets_playa.sh`). Recorrido de dron por secciones (`SECCIONES` en el script):
   `setsid nohup tools/render_huingan.sh s1 [s2 ...] &` (cuadros en `frames_huingan/<sección>/`, avance en

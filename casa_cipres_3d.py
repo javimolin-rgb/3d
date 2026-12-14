@@ -59,7 +59,12 @@ GROUND = -0.545              # terreno bajo la casa: la base de los pilotes
 PISO = 0.00                  # piso terminado (en Huingán, 0,23)
 CUMBRERA = 5.23              # borde alto del techo de una agua, en x = L
 SEA = -5.0                   # nivel del mar (la casa está en una meseta de duna sobre la playa)
-SHORE_Y = -33.0              # orilla frente a la casa: la punta de la península
+SHORE_Y = -52.0              # orilla frente a la casa: la punta de la península.
+# Revisión de Macarena sobre las primeras fotos: "la casa no puede ir justo sobre arena (no se
+# construye arriba de arena)" y "debe ir más atrás, tiene que tener un antejardín y desde ahí
+# hacia la playa". Antes la orilla quedaba en -33 y la meseta empezaba en d = BEACH + SLOPE_W =
+# 29 m, o sea a 4 m del deck: la casa se leía apoyada en el borde mismo de la duna. Con la
+# orilla en -52 y la ladera más ancha quedan ~19 m de meseta plantada por delante del deck.
 SHORE_K = 420.0              # la orilla se abre hacia +Y a ambos lados: y = SHORE_Y + (x - XC)² / K
 XC = 6.0
 FPS = 24
@@ -281,7 +286,9 @@ def sand_mat():
     at = n.new("ShaderNodeAttribute")
     at.attribute_name = "veg"
     soil = N.mix(N.smooth(N.noise(tc.outputs["Object"], 2.0, 5), 0.35, 0.6), (0.30, 0.25, 0.16), (0.22, 0.20, 0.12))
-    col = N.mix(N.math("MULTIPLY", at.outputs["Fac"], 0.75), col, soil)
+    # el atributo veg pinta de tierra el suelo plantado. Sube de 0,75 a 0,95 por la revisión:
+    # donde hay jardín el suelo tiene que leerse como tierra firme, no como arena de playa.
+    col = N.mix(N.math("MULTIPLY", at.outputs["Fac"], 0.95), col, soil)
     # sendero: arena pisada, algo más oscura y con huellas
     cm = n.new("ShaderNodeAttribute")
     cm.attribute_name = "camino"
@@ -302,7 +309,11 @@ def sand_mat():
     l.new(tc.outputs["Object"], mpw.inputs["Vector"])
     l.new(mpw.outputs["Vector"], wave.inputs["Vector"])
     grain = N.noise(tc.outputs["Object"], 60.0, 2)
-    h = N.math("ADD", N.math("MULTIPLY", wave.outputs["Fac"], N.math("MULTIPLY", N.smooth(d, 6, 10), 0.6)),
+    # ...y sólo donde no hay jardín: la arena voladora hace ondas, el suelo plantado no. Sin esto
+    # el terreno del antejardín seguía leyéndose como playa pegada a la casa (revisión de Macarena).
+    sinveg = N.math("SUBTRACT", 1.0, N.math("MULTIPLY", at.outputs["Fac"], 0.92))
+    h = N.math("ADD", N.math("MULTIPLY", N.math("MULTIPLY", wave.outputs["Fac"], sinveg),
+                             N.math("MULTIPLY", N.smooth(d, 6, 10), 0.6)),
                N.math("MULTIPLY", grain, 0.25))
     bmp = n.new("ShaderNodeBump")
     bmp.inputs["Strength"].default_value = 0.35
@@ -675,7 +686,7 @@ def house_dist(x, y):
 
 FORE = 0.08     # pendiente de la orilla (bajo el agua y donde rompe la ola)
 BEACH = 13.0     # ancho de la playa (m)
-SLOPE_W = 16.0   # ancho de la ladera de la duna que sube desde la playa hasta la meseta
+SLOPE_W = 20.0   # ancho de la ladera de la duna que sube desde la playa hasta la meseta
 
 
 def terrain_base(x, y):
@@ -945,17 +956,24 @@ def build_vegetation(sand, bq, ph):
     for v in me.vertices:
         x, y = v.co.x, v.co.y
         d = shore_d(x, y)
+        hd, pd = house_dist(x, y), path_dist(x, y)
         w = min(1.0, max(0.0, (d - BEACH - 1.5) / 5.0))
-        w *= min(1.0, max(0.0, (house_dist(x, y) - 0.2) / 1.5))
-        # sendero de arena desde la escalera de la terraza hasta la playa
-        pd = path_dist(x, y)
-        w *= min(1.0, max(0.0, (pd - 0.9) / 1.3))
+        libre = min(1.0, max(0.0, (hd - 0.1) / 0.5)) * min(1.0, max(0.0, (pd - 0.9) / 1.3))
         if 8 < y < 95:
-            w *= min(1.0, max(0.0, (road_dist(x, y) - 1.6) / 1.5))
+            libre *= min(1.0, max(0.0, (road_dist(x, y) - 1.6) / 1.5))
+        w *= libre
         cam.append(min(1.0, max(0.0, 1.4 - pd / 0.9)) if d > BEACH - 3 else 0.0)
+        # duna abierta: matas separadas, con manchones de ruido
         w *= min(1.0, max(0.0, 0.55 + 1.3 * noise.noise(Vector((x / 7.0, y / 7.0, 2.2)))
                           + 0.4 * noise.noise(Vector((x / 2.5, y / 2.5, 4.1)))))
-        veg.append(max(0.0, min(1.0, w)))
+        # antejardín (revisión de Macarena): franja plantada de ~18 m alrededor de la casa, sobre la
+        # meseta, que separa el deck del borde de la duna. Acá la vegetación es continua y no por
+        # manchones —es jardín, no duna—, así que su peso se calcula aparte y se toma el mayor de
+        # los dos. Se corta igual contra la casa, el sendero y el camino de acceso.
+        gj = min(1.0, max(0.0, (18.0 - hd) / 7.0))
+        gj *= min(1.0, max(0.0, (d - BEACH - SLOPE_W * 0.5) / 5.0))    # no baja a la ladera ni a la playa
+        gj *= libre * (0.74 + 0.40 * noise.noise(Vector((x / 4.5, y / 4.5, 6.5))))
+        veg.append(max(0.0, min(1.0, max(w, gj))))
     at = me.attributes.new("veg", "FLOAT", "POINT")
     at.data.foreach_set("value", veg)
     at = me.attributes.new("camino", "FLOAT", "POINT")
@@ -1021,29 +1039,64 @@ def build_vegetation(sand, bq, ph):
         Lk.new(next(o for o in rs.outputs if o.type == "VALUE"), ins.inputs["Scale"])
         Lk.new(ins.outputs[0], join.inputs[0])
 
-    # Playa del norte: "casi nada de verde, arena y roca desnudas, alguna mata rala y aislada"
-    # (RECETA.md §5). Respecto de Huingán las densidades bajan un orden de magnitud y los umbrales
-    # de ruido suben, así que la vegetación sale en matas separadas en vez de en manto continuo;
-    # a cambio sube diez veces la roca suelta, que acá es el elemento que puebla el suelo.
-    # Se conservan sobre todo las especies áridas del juego de Poly Haven (didelta, othonna y
-    # cheiridopsis son de Namaqualand, igual que la roca).
-    scatter(bq["Grass_Tall_A"], 0.7, 1.3, 2.2, 21, 0.50, 0.64)
-    scatter(bq["Grass_Karl-foerster_B"], 0.18, 0.6, 1.0, 24, 0.52, 0.66, 0.25)
-    scatter(ph["flor"], 0.03, 0.7, 1.1, 27, 0.60, 0.70, 0.2)
-    # matas aisladas, no matorral corrido
-    scatter(ph["searsia"], 0.034, 0.8, 1.5, 31, 0.50, 0.66, 0.06, 0.06)
-    scatter(ph["didelta"], 0.070, 0.6, 1.2, 32, 0.44, 0.62, 0.05, 0.05)
-    scatter(ph["othonna"], 0.080, 0.9, 1.5, 34, 0.46, 0.64, 0.1, 0.06)
-    scatter(ph["rooibos"], 0.038, 1.3, 2.2, 35, 0.52, 0.68, 0.1, 0.06)
-    # suculentas: lo único que cubre algo de suelo, y en parches chicos
-    scatter(ph["doca"], 0.9, 1.6, 3.0, 36, 0.52, 0.62, 0.1, 0.02)
-    scatter(ph["cheiri"], 0.55, 0.9, 1.5, 37, 0.44, 0.64, 0.15, 0.03)
-    # roca suelta: en el norte es lo que se ve, no el pasto
-    scatter(ph["roca"], 0.040, 0.3, 1.1, 40, 0.38, 0.60, 0.05, 0.4)
+    # Playa del norte, pero **no desierto**: la revisión de Macarena ("en la playa pero no en arena
+    # desértica", "puede ser con arena en vez de vegetación, son ideas a lo que me refiero de no
+    # literalmente en la arena") pide que el suelo alrededor de la casa se lea plantado. Respecto de
+    # la primera versión las densidades suben ~4x y los umbrales de ruido bajan, así que en el
+    # antejardín la vegetación hace manto y recién se abre en matas hacia la duna y la playa.
+    # El juego de especies sigue siendo el árido de Poly Haven (didelta, othonna y cheiridopsis son
+    # de Namaqualand): es jardín costero del norte, no pradera.
+    scatter(bq["Grass_Tall_A"], 2.6, 1.3, 2.2, 21, 0.38, 0.58)
+    scatter(bq["Grass_Karl-foerster_B"], 0.75, 0.6, 1.0, 24, 0.40, 0.60, 0.25)
+    scatter(ph["flor"], 0.14, 0.7, 1.1, 27, 0.48, 0.66, 0.2)
+    # arbustos: ya no aislados, pero tampoco matorral cerrado
+    scatter(ph["searsia"], 0.13, 0.8, 1.5, 31, 0.40, 0.60, 0.06, 0.06)
+    scatter(ph["didelta"], 0.26, 0.6, 1.2, 32, 0.34, 0.56, 0.05, 0.05)
+    scatter(ph["othonna"], 0.30, 0.9, 1.5, 34, 0.36, 0.58, 0.1, 0.06)
+    scatter(ph["rooibos"], 0.15, 1.3, 2.2, 35, 0.42, 0.62, 0.1, 0.06)
+    # suculentas: lo que cubre el suelo del jardín
+    scatter(ph["doca"], 2.6, 1.6, 3.0, 36, 0.40, 0.56, 0.1, 0.02)
+    scatter(ph["cheiri"], 1.7, 0.9, 1.5, 37, 0.34, 0.58, 0.15, 0.03)
+    # roca suelta: se mantiene, pero ya no es el elemento que puebla el suelo
+    scatter(ph["roca"], 0.030, 0.3, 1.1, 40, 0.38, 0.60, 0.05, 0.4)
     Lk.new(join.outputs[0], go.inputs[0])
     md = sand.modifiers.new("Duna", "NODES")
     md.node_group = ng
 
+
+
+# ------------------------------------------- fundaciones y borde del antejardín (revisión Macarena)
+def build_fundaciones(M, coll):
+    """Dados de hormigón bajo cada pilote y sobrecimiento de piedra en el borde del antejardín.
+
+    Macarena, sobre las primeras fotos: "no se construye arriba de arena". Los pilotes del STL
+    bajan hasta GROUND y ahí terminan, así que desde el dron se leen clavados en la arena, sin
+    fundación. Lo que corresponde es que cada pilote apoye en un dado que asoma del terreno —eso
+    es lo que se ve en una casa de playa real— y que el jardín tenga su borde construido justo
+    donde el terreno empieza a caer hacia la duna, que es además lo que separa el antejardín de la
+    playa. El dado mide 0,50 x 0,50 y sobresale 0,14 m: a la altura de dron se lee como apoyo, no
+    como zócalo corrido, que taparía el aire bajo la casa.
+    """
+    po = bpy.data.objects.get("Cipres_pilote")
+    dados = []
+    if po:
+        me = po.data
+        for g in islas(me):
+            vs = [me.vertices[i].co for f in g for i in me.polygons[f].vertices]
+            x0, x1 = min(v.x for v in vs), max(v.x for v in vs)
+            y0, y1 = min(v.y for v in vs), max(v.y for v in vs)
+            if max(x1 - x0, y1 - y0) > 0.6:       # no es un pilote suelto
+                continue
+            dados.append(((x0 + x1) / 2, (y0 + y1) / 2))
+    for i, (cx, cy) in enumerate(dados):
+        box("Dado_%03d" % i, cx - 0.25, cx + 0.25, cy - 0.25, cy + 0.25,
+            GROUND - 0.30, GROUND + 0.19, M["hormigon"], coll)
+    # No va sobrecimiento ni muro de borde en el jardín: se probó una cinta de piedra siguiendo la
+    # curva de la orilla a 34 m y en los encuadres de aprobación cae justo en el borde inferior del
+    # cuadro, donde se lee como escombro y no como borde construido. El antejardín se separa de la
+    # playa por el cambio de suelo (plantado contra arena) y por el sendero, que es como se lee en
+    # las referencias que mandó Macarena.
+    print("fundaciones: %d dados" % len(dados))
 
 
 # ---------------------------------------------------------------- contexto: camino, vecinos, árboles
@@ -1865,6 +1918,7 @@ def main():
     sand = build_landscape(M)
     bq, ph = load_assets(M)
     build_vegetation(sand, bq, ph)
+    build_fundaciones(M, bpy.data.collections["Paisaje"])
     place_props(bpy.data.collections["Biblioteca"])
     build_context(M)
     build_world()

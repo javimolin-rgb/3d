@@ -292,7 +292,7 @@ En **orden de trabajo** (el acordado con el usuario; `PENDIENTES.md` dice qué f
 | 6 | **Roble** | Nieve tipo centro de ski | Nieve | hereda de Peumo | pendiente |
 | 7 | **Maitén** | Mar roca | Costa rocosa | `casa_huingan_3d.py` | pendiente |
 | 8 | **Coihue** | Campo, *que se note el trigo* | Campo | `casa_lingue_3d.py` | pendiente |
-| 9 | **Ciprés** | Playa del norte (más seco) | Playa | `casa_huingan_3d.py` ⚠️ | escena ✅, falta planta s4 |
+| 9 | **Ciprés** | Playa del norte, con antejardín | Playa | `casa_huingan_3d.py` ⚠️ | escena ✅, falta planta s4 |
 
 > ⚠️ **Ciprés**: el primer intento del proyecto fue una escena de **campo al atardecer**, que no
 > corresponde a su emplazamiento. Está archivado en `archivo/cipres_v1/` (ver el README de esa
@@ -344,8 +344,33 @@ muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
     HDRI antes de elegirlo**: el carácter de la imagen no dice dónde está su sol.
   - `aerosol_density` **0,8** (Huingán, 2,0) y bruma **0,34 con escala 2200 m**, casi neutra
     (Huingán, 0,62 con 900 m y azulada): el aire seco deja ver el cerro de enfrente nítido.
-  - Arena más clara y amarilla; vegetación a **un décimo** de la densidad, con umbrales de ruido
-    más altos para que salga en matas separadas y no en manto, y **diez veces más roca suelta**.
+  - Arena más clara y amarilla.
+  - **Antejardín, no arena desnuda** (revisión de Macarena sobre las primeras fotos, 2026-12-14):
+    *"la casa no puede ir justo sobre arena (no se construye arriba de arena)"*, *"debe ir más
+    atrás, tiene que tener un antejardín y desde ahí hacia la playa"*, *"en la playa pero no en
+    arena desértica"*. Corrige la primera versión de esta misma receta, que pedía "casi nada de
+    verde, arena y roca desnudas". Son cinco cambios y conviene llevárselos entero a cualquier
+    casa de playa que se emplace en una meseta de duna:
+    1. `SHORE_Y` de −33 a **−52** y `SLOPE_W` de 16 a **20**. Antes la meseta empezaba en
+       `d = BEACH + SLOPE_W` = 29 m y la casa estaba a 4 m del borde: se leía apoyada en el filo
+       de la duna. Ahora quedan ~19 m de meseta plantada por delante del deck.
+    2. Peso `veg` propio para el jardín, aparte del de la duna, y se toma el mayor de los dos: en
+       el antejardín la vegetación es **continua** (es jardín) y recién se abre en matas hacia la
+       duna y la playa. Densidades ~4x las de la primera versión, con umbrales de ruido más bajos.
+    3. El anillo pelado alrededor de la casa baja de 1,7 m a **0,6 m**: el jardín llega al deck.
+    4. En `sand_mat`, el tono de tierra que pinta el atributo `veg` sube de 0,75 a **0,95**, y las
+       **ondas de viento se apagan donde hay jardín** (`1 − 0,92·veg` sobre el `TexWave`). Esto
+       último es lo que más mueve la lectura: con las ondas puestas, el suelo junto a la casa
+       seguía siendo playa aunque tuviera plantas encima.
+    5. **Dados de hormigón** bajo cada pilote (`build_fundaciones()`, 55 dados de 0,50 × 0,50 que
+       asoman 0,19 m), que es la respuesta literal a "no se construye arriba de arena": los
+       pilotes del STL terminan en `GROUND` y se leían clavados en la arena.
+    Lo que **no** funcionó: un sobrecimiento de piedra en el borde del jardín, siguiendo la curva
+    de la orilla a 34 m. Como cajas sueltas cada 0,9 m se lee como escombro, y como cinta continua
+    cae justo en el borde inferior del cuadro en los encuadres `izq` y `der` y tampoco se entiende.
+    El antejardín se separa de la playa por el cambio de suelo y por el sendero, y alcanza.
+  - Roca suelta: en la primera versión iba a diez veces la de Huingán; con el jardín puesto vuelve
+    a quedar por debajo de ella (0,030), porque ya no es el elemento que puebla el suelo.
   - Cerro lejano **sin bosque** salvo junto a las casas vecinas, que es donde hay riego.
   - Madera **blanqueada por el sol** (más clara y gris) y `diffuse_bounces` **3**: la fachada de
     acceso queda a contraluz todo el día —el sol viene del mar— y lo que la llena es el rebote de
