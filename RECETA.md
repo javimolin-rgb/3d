@@ -500,6 +500,21 @@ muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
         (`AJUSTE["mar"]`): expuesta para el mar, o el living se va al blanco anaranjado.
       - Las de atrás (`izq_atras`, `der_atras`) ya tenían el mar llenando y se quedan: con el
         interior encendido, la casa a contraluz pasa de leerse muerta a leerse habitada.
+  - **El patio es gravilla de playa, no pavimento** (séptima vuelta: *"que el color gris del piso
+    donde está la casa se vea menos cemento de ciudad y más playa"*). Iba con **losa y junta**, que
+    es, literalmente, el dibujo de un pavimento urbano, y en un gris cálido tan desaturado que al
+    lado de la arena leía frío. Ahora es conchuela y canto rodado: un Voronoi de escala 24
+    (piedrecillas de ~4 cm) cuyo color de celda da un valor al azar por piedra, la mayoría arena
+    tostada de la misma familia que la duna, la **conchuela clara en minoría** (si pesa más, el
+    conjunto se lee como hormigón lavado, que es de donde se venía) y un 7 % de canto oscuro, más
+    grano fino entre medio. Sin junta: la junta es lo que dibuja un pavimento.
+    Las otras dos mitades del problema no eran el color:
+      - el patio estaba **liso**, porque `sinveg` lo excluía de las ondas y del grano; ahora lleva
+        su propio relieve, el canto rodado de la gravilla (`piedra.Distance`);
+      - y estaba **pulido** (`roughness − 0,22`, que le daba brillo de hormigón afinado); la grava
+        va mate, `+ 0,05`.
+    El perímetro del sitio se sigue marcando —era lo que pedía la segunda vuelta— pero ahora por
+    el **grano**: piedrecilla gruesa y lavada contra arena fina ondulada, no por un cambio a gris.
   - Roca suelta: en la primera versión iba a diez veces la de Huingán; con el jardín puesto vuelve
     a quedar por debajo de ella (0,030), porque ya no es el elemento que puebla el suelo.
   - Cerro lejano **sin bosque** salvo junto a las casas vecinas, que es donde hay riego.

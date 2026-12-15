@@ -313,16 +313,31 @@ def sand_mat():
     # el atributo veg pinta de tierra el suelo plantado. Sube de 0,75 a 0,95 por la revisión:
     # donde hay jardín el suelo tiene que leerse como tierra firme, no como arena de playa.
     col = N.mix(N.math("MULTIPLY", at.outputs["Fac"], 0.95), col, soil)
-    # Patio: losa de piedra pasada, gris cálido, con junta y grano propios. Va **después** del
-    # tono de tierra y **antes** del sendero, porque el sendero cruza el patio y se ve encima.
-    # Es la mitad de lo que marca el perímetro del sitio (la otra mitad es el seto): sin cambio de
-    # suelo, el borde del patio sólo existe en la vegetación y a la altura del dron no se lee.
+    # Patio: conchuela y gravilla de playa. Va **después** del tono de tierra y **antes** del
+    # sendero, porque el sendero cruza el patio y se ve encima. Es la mitad de lo que marca el
+    # perímetro del sitio (la otra mitad es el seto): sin cambio de suelo, el borde del patio sólo
+    # existe en la vegetación y a la altura del dron no se lee.
+    # La primera versión era una losa de piedra con junta, y el cliente la leyó por lo que era:
+    # "que el gris del piso donde está la casa se vea menos cemento de ciudad y más playa". Lo que
+    # distingue el patio de la duna pasa a ser el **grano** —piedrecilla gruesa y lavada contra
+    # arena fina, más su relieve— y no un cambio a gris: el tono se queda en la familia de la
+    # arena, apenas más claro y más seco. Nada de juntas: la junta es lo que dibuja un pavimento.
     pt = n.new("ShaderNodeAttribute")
     pt.attribute_name = "patio"
-    losa = N.noise(tc.outputs["Object"], 1.1, 4)
-    pav = N.mix(N.smooth(losa, 0.4, 0.62), (0.27, 0.235, 0.185), (0.36, 0.32, 0.26))
-    junta = N.smooth(N.noise(tc.outputs["Object"], 0.55, 2), 0.47, 0.50)
-    pav = N.mix(N.math("MULTIPLY", junta, 0.55), pav, (0.17, 0.16, 0.145))
+    piedra = n.new("ShaderNodeTexVoronoi")
+    piedra.feature = "F1"
+    piedra.inputs["Scale"].default_value = 24.0        # piedrecillas de ~4 cm
+    piedra.inputs["Randomness"].default_value = 1.0
+    l.new(tc.outputs["Object"], piedra.inputs["Vector"])
+    sepv = n.new("ShaderNodeSeparateColor")            # un valor al azar por piedra
+    l.new(piedra.outputs["Color"], sepv.inputs[0])
+    rnd = sepv.outputs["Red"]
+    # El grueso es arena tostada, de la misma familia que la duna; la conchuela clara va en
+    # minoría (si pesa más, el conjunto se lee como hormigón lavado, que es de donde se venía).
+    pav = N.mix(N.smooth(rnd, 0.58, 0.90), (0.46, 0.375, 0.225), (0.68, 0.620, 0.480))  # conchuela
+    pav = N.mix(N.smooth(rnd, 0.93, 0.985), pav, (0.24, 0.200, 0.145))                  # canto oscuro
+    # grano fino entre las piedras, para que el conjunto no quede de plástico
+    pav = N.mix(N.math("MULTIPLY", N.noise(tc.outputs["Object"], 40.0, 3), 0.30), pav, (0.50, 0.42, 0.27))
     col = N.mix(pt.outputs["Fac"], col, pav)
     # sendero: arena pisada, algo más oscura y con huellas
     cm = n.new("ShaderNodeAttribute")
@@ -332,7 +347,7 @@ def sand_mat():
                 (0.33, 0.28, 0.18))
     l.new(col, b.inputs["Base Color"])
     rug = N.math("ADD", 0.9, N.math("MULTIPLY", wet_f, -0.6))
-    l.new(N.math("ADD", rug, N.math("MULTIPLY", pt.outputs["Fac"], -0.22)), b.inputs["Roughness"])
+    l.new(N.math("ADD", rug, N.math("MULTIPLY", pt.outputs["Fac"], 0.05)), b.inputs["Roughness"])
     # ondas de viento: bandas distorsionadas sólo en arena seca
     wave = n.new("ShaderNodeTexWave")
     wave.bands_direction = "Y"
@@ -353,6 +368,10 @@ def sand_mat():
     h = N.math("ADD", N.math("MULTIPLY", N.math("MULTIPLY", wave.outputs["Fac"], sinveg),
                              N.math("MULTIPLY", N.smooth(d, 6, 10), 0.6)),
                N.math("MULTIPLY", grain, 0.25))
+    # ...y el patio lleva el suyo: el canto rodado de la gravilla. Sin esto quedaba liso, que es
+    # media razón de que se leyera como una losa de hormigón.
+    h = N.math("ADD", h, N.math("MULTIPLY", pt.outputs["Fac"],
+                                N.math("MULTIPLY", N.smooth(piedra.outputs["Distance"], 0.0, 0.33), 1.5)))
     bmp = n.new("ShaderNodeBump")
     bmp.inputs["Strength"].default_value = 0.35
     bmp.inputs["Distance"].default_value = 0.03

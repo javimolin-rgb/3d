@@ -261,6 +261,11 @@ Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
   al este y al oeste, donde la costa se curva y el agua reaparece, y se agregó **`mar`**: desde
   el living, el ventanal entero enmarcando la duna, la playa y el agua, con exposición propia
   (`AJUSTE`) porque tiene un rango dinámico que ninguna otra toma tiene.
+  **Y el patio es gravilla de playa, no pavimento** (séptima vuelta: *"que el color gris del piso
+  donde está la casa se vea menos cemento de ciudad y más playa"*): iba con losa y junta, que es
+  el dibujo de un pavimento urbano. Ahora es conchuela y canto rodado por Voronoi, con la
+  conchuela clara en minoría, relieve propio y acabado mate —estaba liso y pulido, que era la
+  otra mitad del problema—. El perímetro se sigue marcando, pero por el grano.
   El detalle y lo que no funcionó están en `RECETA.md` §5 — leerlo antes de emplazar
   **cualquier** casa en una duna.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de
