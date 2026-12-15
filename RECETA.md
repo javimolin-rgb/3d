@@ -450,6 +450,56 @@ muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
     Ojo con la cheiridopsis: en masa se lee como manchones pálidos, casi repollos, y el lado del
     mar se va a gris. El relleno de ese lado tiene que ser **pasto**, que es dorado y responde a
     la luz; la suculenta va de acento.
+  - **El color y el encuadre** (sexta vuelta, y la primera que no es de paisajismo: *"puedes jugar
+    con los contrastes de colores? Para q no se vean tan planas las imágenes en tonalidades???"* y
+    *"y en el render darán la sensación de mirar a la playa? Como te comentaba que es la idea?"*,
+    con la referencia `casa-cipres-2`: casa baja sobre una duna verde, mar en cuadro). Son dos
+    problemas distintos y los dos vienen de la misma causa, que es propia de este emplazamiento.
+
+    *El color.* Una duna del norte es monocroma por definición: arena, matorral seco, cerro pelado
+    y casa de madera caen todos en el mismo ocre, y encima un cielo despejado que al mediodía es un
+    degradado liso. No hay nada que corregir en la escena —está bien resuelta—, pero la foto sale
+    plana. El contraste no puede venir del **valor** (subirlo quema la arena, que ya obliga a
+    `exposure = −0,45`), así que viene del **color** y del **cielo**:
+      1. **Separación de tintes por luminancia** en el compositor, antes del view transform:
+         `luma → mix(SPLIT_FRIO, SPLIT_CALIDO) → MULTIPLY` sobre la imagen, con las sombras al azul
+         del mar (0,84 0,93 1,13) y las luces al ámbar del sol (1,11 1,02 0,86), más `HueSat` a
+         1,22. Es lo que hace la otra referencia que mandó (`casa-cipres-1`: hora azul afuera,
+         interior encendido adentro).
+      2. **Look `AgX - High Contrast`** en vez de *Medium High*.
+      3. **`build_nubes()`**: cúmulos sobre una cúpula de radio 4 km. No es volumen —costaría
+         carísimo y siempre se las ve de lejos—: es la proyección de un plano de nubes a 1.500 m
+         sobre la cúpula, con la perspectiva resuelta en nodos (`x' = x·h/z`), así que se achatan y
+         se apiñan hacia el horizonte en vez de repetirse del mismo tamaño por todo el cielo. Sólo
+         la ven la cámara y los reflejos (`visible_shadow`, `visible_diffuse`,
+         `visible_transmission` y `visible_volume_scatter` en falso), de modo que el sol del HDRI y
+         toda la iluminación quedan exactamente igual. Cuesta ~5 % del cuadro. Es lo que más cambió
+         la lectura: en formato vertical **dos tercios de la toma son cielo**, y un degradado liso
+         ahí es, literalmente, la mitad del problema.
+      4. **Luces interiores ×1,6 y visibles sólo por su luz** (`visible_camera = False`: si no, los
+         paños de área salen flotando sobre el mar, y se veían). El interior ámbar contra el azul
+         de afuera es el contraste que pide la referencia.
+    - **Los paños de área hay que apagarlos para la cámara siempre**, no sólo en el corte de s3,
+      que era donde estaba hecho.
+
+    *El encuadre.* Aquí hay una restricción geométrica que conviene saber antes de perder tomas:
+    **la fachada vidriada mira al mar y el cerro está enfrente**, así que no existe un ángulo que
+    muestre la fachada y el mar a la vez. Mirando a la casa desde el mar, el fondo es el cerro; el
+    mar sólo aparece mirando hacia él, y entonces lo que se ve de la casa es el testero ciego y a
+    contraluz. Las dos tomas que Macarena vio estaban a 9,5 m de altura y miraban del mar al cerro:
+    la casa se recortaba contra el cerro y del mar quedaba una franja pálida en el borde. Lo que
+    funciona:
+      - **`izq` y `der` bajas** (2,7–2,9 m, a la altura de quien camina por la duna) y abiertas
+        hacia el este y el oeste, que es por donde la costa se curva (`shore_y` es una parábola) y
+        el agua vuelve a aparecer al fondo. Bajarlas también saca el tercio de arena vacía que
+        pesaba en el primer plano.
+      - **`mar`**, nueva y la que responde la pregunta de frente: desde el living, el ventanal
+        entero enmarcando el antejardín, la duna, la playa y el agua. Es la única toma que dice
+        "desde aquí se mira el mar" sin pelear con la geometría. Tiene un rango dinámico que
+        ninguna otra tiene, así que lleva su propia exposición y sus propias lámparas
+        (`AJUSTE["mar"]`): expuesta para el mar, o el living se va al blanco anaranjado.
+      - Las de atrás (`izq_atras`, `der_atras`) ya tenían el mar llenando y se quedan: con el
+        interior encendido, la casa a contraluz pasa de leerse muerta a leerse habitada.
   - Roca suelta: en la primera versión iba a diez veces la de Huingán; con el jardín puesto vuelve
     a quedar por debajo de ella (0,030), porque ya no es el elemento que puebla el suelo.
   - Cerro lejano **sin bosque** salvo junto a las casas vecinas, que es donde hay riego.

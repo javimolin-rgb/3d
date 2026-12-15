@@ -53,6 +53,26 @@ SKY_GAIN = 0.06              # brillo del cielo físico (horizonte) para empatar
 SUN_AZ = 215.0               # sol desde adelante-izquierda (azimut desde +Y hacia +X)
 AEROSOL = 0.8                # aire seco del norte: menos aerosoles que la costa central (Huingán, 2,0)
 WB_TEMP = float(opts["wb"])
+# Gradación de color. Revisión de Macarena sobre la segunda tanda de fotos: "puedes jugar con los
+# contrastes de colores? Para q no se vean tan planas las imágenes en tonalidades???". La escena es
+# de suyo monocroma —arena, duna, cerro y casa caen todos en el mismo ocre bajo un cielo lavado—,
+# así que el contraste no puede venir del valor (subirlo quema la arena): viene del color. Se
+# separan los dos extremos de la escala en tintes opuestos, sombras al azul del mar y luces al
+# ámbar del sol, que es lo que hace la referencia que mandó (casa-cipres-1: hora azul afuera,
+# interior encendido adentro). Se aplica en el compositor, antes del view transform.
+SPLIT_FRIO = (0.84, 0.93, 1.13, 1.0)     # tinte de las sombras
+SPLIT_CALIDO = (1.11, 1.02, 0.86, 1.0)   # tinte de las luces
+SATURACION = 1.22
+LUZ_INT = 1.6                # multiplicador de las luces interiores (contraste cálido/frío)
+# Ajustes por toma. La vista "mar" se hace desde dentro del living y tiene un rango dinámico que
+# ninguna otra tiene (interior en sombra contra mar al sol): hay que exponer para el mar, o el
+# living se va al blanco anaranjado, y bajar las lámparas, que de día ahí sobran.
+AJUSTE = {"mar": {"luz": 0.22, "exp": -0.38}}
+AJ = AJUSTE.get(opts["vista"], {})
+NUBE_R = 4000.0              # radio de la cúpula de nubes (dentro del clip_end de la cámara)
+NUBE_H = 1500.0              # altura del plano de nubes que la cúpula proyecta
+NUBE_COBERTURA = 0.54        # 0 = despejado, 1 = cubierto
+NUBE_BRILLO = 2.2
 L, D = 12.18, 9.24           # ancho y fondo total del casco (terraza + caja + porch)
 HC = Vector((L / 2, 4.6))    # centro de la casa en planta
 GROUND = -0.545              # terreno bajo la casa: la base de los pilotes
@@ -554,8 +574,9 @@ def load_house(M):
     for x, y, z, p in ((6.1, 4.0, 2.2, 160), (2.0, 4.2, 2.0, 70), (10.2, 4.2, 2.0, 70), (6.5, 7.0, 2.1, 80)):
         bpy.ops.object.light_add(type="AREA", location=(x, y, z))
         lt = bpy.context.object
-        lt.data.energy, lt.data.size = p, 1.0
-        lt.data.color = (1.0, 0.72, 0.45)
+        lt.data.energy, lt.data.size = p * LUZ_INT * AJ.get("luz", 1.0), 1.0
+        lt.data.color = (1.0, 0.78, 0.55)
+        lt.visible_camera = False   # si no, los paños de área salen flotando sobre el mar
     return coll
 
 
@@ -1647,8 +1668,8 @@ def setup_render():
     sc.view_settings.use_white_balance = True
     sc.view_settings.white_balance_temperature = WB_TEMP
     sc.view_settings.view_transform = "AgX"
-    sc.view_settings.look = "AgX - Medium High Contrast"
-    sc.view_settings.exposure = -0.45   # sol alto sobre arena clara: se quema fácil
+    sc.view_settings.look = "AgX - High Contrast"
+    sc.view_settings.exposure = -0.45 + AJ.get("exp", 0.0)   # sol alto sobre arena clara: se quema fácil
     sc.view_layers[0].use_pass_mist = True
     # bruma atmosférica azulada en compositor (sólo sobre el terreno lejano)
     nt = bpy.data.node_groups.new("Bruma", "CompositorNodeTree")
@@ -1707,21 +1728,109 @@ def setup_render():
     nt.links.new(far_m.outputs[0], tot.inputs[1])
     nt.links.new(tot.outputs[0], mix.inputs[0])
     nt.links.new(rl.outputs["Image"], mix.inputs[6])
-    nt.links.new(mix.outputs[2], go.inputs[0])
+    # separación de tintes por luminancia: sombras al azul, luces al ámbar (ver SPLIT_FRIO)
+    bw = nt.nodes.new("CompositorNodeRGBToBW")
+    nt.links.new(mix.outputs[2], bw.inputs[0])
+    luma = mnode("MINIMUM", 1.0)
+    nt.links.new(bw.outputs[0], luma.inputs[0])
+    tint = nt.nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.inputs[6].default_value = SPLIT_FRIO
+    tint.inputs[7].default_value = SPLIT_CALIDO
+    nt.links.new(luma.outputs[0], tint.inputs[0])
+    grad = nt.nodes.new("ShaderNodeMix")
+    grad.data_type = "RGBA"
+    grad.blend_type = "MULTIPLY"
+    grad.inputs[0].default_value = 1.0
+    nt.links.new(mix.outputs[2], grad.inputs[6])
+    nt.links.new(tint.outputs[2], grad.inputs[7])
+    hs = nt.nodes.new("CompositorNodeHueSat")
+    hs.inputs["Saturation"].default_value = SATURACION
+    nt.links.new(grad.outputs[2], hs.inputs["Image"])
+    nt.links.new(hs.outputs[0], go.inputs[0])
 
 
 # tomas fijas de dron desde el mar, a cada lado del frente (más abiertas que en Lingue, para
 # poder reencuadrar y desenfocar en la edición)
 VISTAS = {
-    "izq": ((-10.0, -27.0, 9.5), (6.1, 2.0, 1.4), 30),
-    "der": ((22.0, -27.0, 9.5), (6.1, 2.0, 1.4), 30),
+    # Encuadres rehechos en la tercera revisión de Macarena ("y en el render darán la sensación de
+    # mirar a la playa?", con la referencia casa-cipres-2: casa baja sobre la duna, mar en cuadro).
+    # Las dos primeras estaban a 9,5 m de altura y miraban del mar hacia el cerro, así que la casa
+    # se recortaba contra el cerro y del mar quedaba una franja pálida en el borde: son las que ella
+    # vio. Ahora van bajas (3,2 m, a la altura de quien camina por la duna) y abiertas hacia el
+    # oeste y el este, que es por donde la costa se curva y vuelve a aparecer el agua.
+    "izq": ((23.5, -18.0, 2.9), (5.0, 1.5, 2.2), 30),
+    "der": ((-13.5, -13.0, 2.9), (6.5, 2.0, 2.2), 30),
     # opuestas: desde atrás (acceso y camino), mirando hacia el mar
     "izq_atras": ((22.0, 30.0, 9.5), (6.1, 7.0, 1.4), 30),
     "der_atras": ((-10.0, 30.0, 9.5), (6.1, 7.0, 1.4), 30),
+    # la respuesta literal a "¿darán la sensación de mirar a la playa?": desde el living, el
+    # ventanal del mar enmarcando el antejardín, la duna, la playa y el agua
+    "mar": ((6.1, 5.9, 1.62), (6.1, -40.0, 1.25), 22),
     # cerca del frente vidriado: con ésta se revisa el forro de los vanos (revisión 1) y los
     # materiales del casco, que a 35 m no se leen
     "detalle": ((17.0, -11.0, 3.4), (7.5, 2.6, 2.1), 35),
 }
+
+
+def build_nubes():
+    """Cúmulos altos, por la segunda revisión de Macarena ("que no se vean tan planas las imágenes
+    en tonalidades"). Con el cielo liso, dos tercios de cada toma vertical son un degradado sin un
+    solo acento y el azul que trae el grading no tiene contra qué leerse.
+
+    No es volumen —costaría carísimo y siempre se las ve de lejos—: es la proyección de un plano de
+    nubes a NUBE_H metros sobre una cúpula de radio NUBE_R, con la perspectiva resuelta en nodos
+    (x' = x·h/z), así que se achatan y se apiñan hacia el horizonte como las de verdad en vez de
+    repetirse del mismo tamaño por todo el cielo. Sólo las ven la cámara y los reflejos: no dan
+    sombra ni aportan luz de rebote, así que el sol del HDRI y toda la iluminación quedan igual.
+    """
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=NUBE_R,
+                                         location=(XC, 0.0, 0.0))
+    o = bpy.context.object
+    o.name = "Nubes"
+    m, n, l = new_mat("Nubes")
+    N = Nodos(n, l)
+    n.remove(n["Principled BSDF"])
+    geo = n.new("ShaderNodeNewGeometry")
+    rel = n.new("ShaderNodeVectorMath")      # posición respecto del centro de la cúpula
+    rel.operation = "SUBTRACT"
+    rel.inputs[1].default_value = (XC, 0.0, 0.0)
+    l.new(geo.outputs["Position"], rel.inputs[0])
+    sep = n.new("ShaderNodeSeparateXYZ")
+    l.new(rel.outputs["Vector"], sep.inputs[0])
+    # factor de proyección h/z, con el denominador acotado para que el horizonte no se vaya a
+    # infinito (si no, el ruido se estira hasta hacer bandas de kilómetros)
+    t = N.math("DIVIDE", NUBE_H, N.math("MAXIMUM", sep.outputs["Z"], NUBE_R * 0.05))
+    uv = n.new("ShaderNodeVectorMath")
+    uv.operation = "SCALE"
+    l.new(rel.outputs["Vector"], uv.inputs[0])
+    l.new(t, uv.inputs["Scale"])
+    esc = n.new("ShaderNodeVectorMath")      # a unidades de ruido: una nube cada ~1,3 km
+    esc.operation = "SCALE"
+    esc.inputs["Scale"].default_value = 1.0 / 2600.0
+    l.new(uv.outputs["Vector"], esc.inputs[0])
+    cum = N.noise(esc.outputs["Vector"], 1.0, 8, 0.58, 0.2)      # cúmulos
+    fleco = N.noise(esc.outputs["Vector"], 6.0, 6, 0.70)         # borde deshilachado
+    dens = N.math("ADD", cum, N.math("MULTIPLY", N.math("SUBTRACT", fleco, 0.5), 0.22))
+    masa = N.smooth(dens, 0.62 - 0.22 * NUBE_COBERTURA, 0.70 - 0.22 * NUBE_COBERTURA)
+    # nada de nubes bajo el horizonte, y entrada suave justo encima
+    alto = N.smooth(N.math("DIVIDE", sep.outputs["Z"], NUBE_R), 0.012, 0.085)
+    fac = N.math("MULTIPLY", masa, alto)
+    tr = n.new("ShaderNodeBsdfTransparent")
+    em = n.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = NUBE_BRILLO
+    # el vientre de la nube, más denso, tira a gris azulado; el borde al blanco del sol
+    l.new(N.mix(N.smooth(cum, 0.62, 0.92), (1.0, 0.985, 0.95), (0.60, 0.65, 0.76)),
+          em.inputs["Color"])
+    mixs = n.new("ShaderNodeMixShader")
+    l.new(fac, mixs.inputs["Fac"])
+    l.new(tr.outputs[0], mixs.inputs[1])
+    l.new(em.outputs[0], mixs.inputs[2])
+    l.new(mixs.outputs[0], n["Material Output"].inputs["Surface"])
+    o.data.materials.append(m)
+    o.visible_shadow = o.visible_diffuse = o.visible_transmission = False
+    o.visible_volume_scatter = False
+    return o
 
 
 def build_camera():
@@ -2111,6 +2220,7 @@ def main():
     build_fundaciones(M, bpy.data.collections["Paisaje"])
     place_props(bpy.data.collections["Biblioteca"])
     build_context(M)
+    build_nubes()
     build_world()
     setup_render()
     sc = bpy.context.scene

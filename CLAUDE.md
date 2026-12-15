@@ -247,6 +247,20 @@ Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
   corte en la fachada): la misma franja se planta con hoja ancha hacia el cerro y con especies
   ralas y finas hacia el agua. En ese lado el relleno va con **pasto**, no con suculenta, que en
   masa se lee como manchones pálidos.
+  **Y el color y el encuadre** (sexta vuelta, la primera que no es de paisajismo): *"puedes jugar
+  con los contrastes de colores? Para q no se vean tan planas las imágenes en tonalidades???"* y
+  *"¿darán la sensación de mirar a la playa?"*. Una duna del norte es monocroma de suyo, así que
+  el contraste viene del color, no del valor: separación de tintes por luminancia en el
+  compositor (`SPLIT_FRIO`/`SPLIT_CALIDO` + `HueSat`), look `AgX - High Contrast`, luces
+  interiores ×1,6 —y `visible_camera = False`, que si no los paños de área salen flotando sobre
+  el mar— y sobre todo **`build_nubes()`**: cúmulos proyectados sobre una cúpula de 4 km, sin
+  volumen, visibles sólo para cámara y reflejos, que no tocan la iluminación y cuestan ~5 %. En
+  vertical dos tercios del cuadro son cielo y un degradado liso ahí es media imagen plana.
+  Del encuadre: **la fachada vidriada mira al mar y el cerro está enfrente**, así que ningún
+  ángulo muestra la fachada y el mar a la vez. `izq` y `der` bajaron a 2,7–2,9 m y se abrieron
+  al este y al oeste, donde la costa se curva y el agua reaparece, y se agregó **`mar`**: desde
+  el living, el ventanal entero enmarcando la duna, la playa y el agua, con exposición propia
+  (`AJUSTE`) porque tiene un rango dinámico que ninguna otra toma tiene.
   El detalle y lo que no funcionó están en `RECETA.md` §5 — leerlo antes de emplazar
   **cualquier** casa en una duna.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de

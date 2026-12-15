@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Las fotos de aprobación de Casa Ciprés (RECETA.md §0). PY=<python con bpy>.
-# Cuatro esquinas más un detalle del frente vidriado, que es donde se ve el antejardín.
+# Cuatro esquinas, la vista al mar desde el living y un detalle del frente vidriado.
 set -u
 cd "$(dirname "$0")/.."
 PY=${PY:-$PWD/venv-bpy/bin/python}
@@ -18,5 +18,6 @@ shot izq        izq
 shot der        der
 shot izq_atras  izq_atras
 shot der_atras  der_atras
+shot mar        mar
 shot detalle    detalle
 echo "FOTOS LISTAS $(date +%H:%M:%S)"
