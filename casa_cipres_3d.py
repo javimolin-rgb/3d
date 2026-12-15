@@ -718,7 +718,7 @@ SLOPE_W = 18.0   # ancho de la ladera de la duna que sube desde la playa hasta l
 # rala y en manchones sueltos. Visto desde el dron esa diferencia de **patrón** —ordenado y
 # graduado contra disperso— es lo que dice dónde termina el sitio, mucho más que el cambio de
 # suelo. Los anillos se miden con house_dist, que da un rectángulo de esquinas redondeadas.
-PATIO = 2.7            # patio de grava contra la casa; angosto a propósito, no es el tema
+PATIO = 2.2            # patio de grava contra la casa; angosto a propósito, no es el tema
 J1 = 5.4               # anillo 1: cubresuelos y suculentas, bajo, continuo
 J2 = 7.4               # anillo 2: arbustos medianos
 SETO_1 = 9.4           # anillo 3: el seto alto que cierra el perímetro
@@ -758,7 +758,11 @@ def terrain_h(x, y):
     pd = path_dist(x, y)
     # dunas suaves en la meseta y en la ladera; se aplanan junto a la casa
     amp = min(1.0, max(0.0, (d - BEACH - 3) / 12.0)) * (0.9 + min(1.0, max(0.0, (d - 60) / 60.0)) * 1.8)
-    flat = min(1.0, max(0.0, (house_dist(x, y) - PATIO) / 7.0))   # el patio va plano del todo
+    # El patio va plano, pero el borde de lo aplanado serpentea con el mismo ruido que el jardín:
+    # si no, la duna se levanta siguiendo un rectángulo redondeado alrededor de la casa y el
+    # escalón se ve desde el aire.
+    hpl = house_dist(x, y) + 1.6 * noise.noise(Vector((x / 6.0, y / 6.0, 8.3)))
+    flat = min(1.0, max(0.0, (hpl - PATIO) / 6.0))
     dn = noise.noise(Vector((x / 16.0, y / 12.0, 0.3))) + 0.4 * noise.noise(Vector((x / 5.0, y / 4.0, 1.7)))
     flat = min(flat, 0.3 + 0.7 * min(1.0, max(0.0, (pd - 1.0) / 4.0)))   # el sendero corta la duna
     if 8 < y < 140:
@@ -1004,20 +1008,39 @@ def build_vegetation(sand, bq, ph):
         w *= 0.42 * min(1.0, max(0.0, 0.55 + 1.3 * noise.noise(Vector((x / 7.0, y / 7.0, 2.2)))
                                  + 0.4 * noise.noise(Vector((x / 2.5, y / 2.5, 4.1)))))
         # ---- el sitio: patio y tres anillos de plantación ----------------------------
-        # El ruido que rompe el filo de los anillos es de amplitud chica a propósito: un jardín con
-        # bordes difusos vuelve a parecer duna. Dentro del sitio la plantación es **continua**, sin
-        # el ruido de manchones de la duna, y eso es lo que la lee como plantada y no como crecida.
-        hp = hd + 0.45 * noise.noise(Vector((x / 3.5, y / 3.5, 8.3)))
+        # Dentro del sitio la plantación es **continua**, sin el ruido de manchones de la duna, y
+        # eso es lo que la lee como plantada y no como crecida.
+        # Pero la *forma* no puede ser el rectángulo concéntrico pelado: con los tres anillos y el
+        # cerco calcados del contorno de la casa, el sitio se leía como una estampa geométrica
+        # pegada sobre la duna ("que se vea más integrado al entorno y no tan cuadrado todo"). Así
+        # que a la distancia al sitio se le suman dos cosas antes de cortar los anillos:
+        #   - una **modulación angular** suave, que ensancha el jardín hacia el mar (donde está la
+        #     terraza y donde uno se sienta) y lo achica hacia atrás, en vez de dejarlo parejo;
+        #   - **ruido de dos octavas y amplitud grande** (±1,9 m contra los ±0,45 de antes), que
+        #     hace que cada borde serpentee en vez de seguir la línea de la casa.
+        # El perímetro se sigue leyendo —lo que lo marca es el contraste de densidad, no el filo—
+        # pero ya no se reconoce el rectángulo.
+        hp = sitio_hp(x, y)   # mismo contorno que traza el cerco
         meseta = min(1.0, max(0.0, (d - BEACH - SLOPE_W * 0.5) / 5.0))   # el sitio no baja a la playa
-        pa = min(1.0, max(0.0, (PATIO - hp) / 0.7))
+        # El patio sigue la misma forma modulada, con el borde bastante difuso: es grava que se
+        # va perdiendo en la arena, no una losa con junta de dilatación.
+        pa = min(1.0, max(0.0, (PATIO - hp) / 1.3))
         pat.append(pa)
 
-        def anillo(a, b):
-            """Peso de un anillo entre dos distancias a la casa, con los bordes suavizados."""
-            return (min(1.0, max(0.0, (hp - a) / 0.45)) * min(1.0, max(0.0, (b - hp) / 0.45))
+        def anillo(a, b, borde=1.6):
+            """Peso de un anillo, con transiciones largas para que las especies se mezclen."""
+            return (min(1.0, max(0.0, (hp - a) / borde)) * min(1.0, max(0.0, (b - hp) / borde))
                     * libre * meseta)
 
-        g1, g2, g3 = anillo(PATIO - 0.2, J1), anillo(J1 - 0.8, J2), anillo(J2 - 0.8, SETO_1)
+        # Los anillos se **traslapan**: cada uno empieza antes de que termine el anterior y las
+        # rampas son de 1,6 m, así que en la franja común conviven las dos tallas. Antes eran
+        # bandas limpias de 2 m y se veían como tres aros pintados alrededor de la casa.
+        # El anillo bajo arranca casi pegado a la casa y se mete por encima de la grava: en las
+        # referencias el cubresuelos llega hasta el borde del deck, y dejar una explanada pelada
+        # alrededor es lo que hacía ver la casa posada encima del terreno en vez de metida en él.
+        g1 = anillo(0.9, J1 + 1.4)
+        g2 = anillo(J1 - 2.2, J2 + 1.6)
+        g3 = anillo(J2 - 2.4, SETO_1 + 1.2)
         # El anillo de borde se parte en dos según hacia dónde mira: *"los árboles que hay en una
         # playa o son palmeras o crecen hacia atrás de la playa"*, *"dejar como máximo arbustos
         # chicos [hacia la playa] y que se alcanzara a ver la playa adelante"*. Así que lo alto va
@@ -1028,7 +1051,10 @@ def build_vegetation(sand, bq, ph):
         j2.append(g2 * (1.0 - 0.45 * frente))
         seto.append(g3 * (1.0 - frente))
         setob.append(g3 * frente)
-        duna.append(max(0.0, min(1.0, w * (1.0 - pa))))
+        # La duna no se corta en el borde del sitio: entra un poco (al 35 %) entre lo plantado, y
+        # eso es lo que cose las dos vegetaciones en vez de dejar un corte limpio.
+        dentro = max(g1, g2, g3)
+        duna.append(max(0.0, min(1.0, w * (0.35 + 0.65 * (1.0 - dentro)) * (1.0 - pa))))
         veg.append(max(0.0, min(1.0, max(w, g1, g2, g3) * (1.0 - pa))))
     for nombre, datos in (("veg", veg), ("camino", cam), ("patio", pat), ("duna", duna),
                           ("j1", j1), ("j2", j2), ("seto", seto), ("setob", setob)):
@@ -1178,41 +1204,68 @@ def build_fundaciones(M, coll):
     build_cerco(M, coll)
 
 
+def sitio_hp(x, y):
+    """La misma distancia modulada al sitio que usa build_vegetation, para que el cerco y el
+    jardín compartan exactamente el mismo contorno."""
+    ang = math.atan2(y - HC.y, x - HC.x)
+    # Amplitudes chicas a propósito: con 0,30/0,17/0,10 el sitio quedaba tan lobulado que el patio
+    # se estiraba a 6 m por un lado y a 2 por el otro, y la casa se veía flotando en una explanada.
+    lob = (1.0 + 0.17 * math.sin(ang * 1.0 + 4.3) + 0.11 * math.sin(ang * 3.0 - 1.1)
+           + 0.07 * math.sin(ang * 5.0 + 2.6))
+    return (house_dist(x, y) / lob
+            + 1.25 * noise.noise(Vector((x / 7.0, y / 7.0, 8.3)))
+            + 0.65 * noise.noise(Vector((x / 2.6, y / 2.6, 3.9))))
+
+
 def build_cerco(M, coll):
     """Cerco de tablillas de madera por fuera del seto, en los tres lados que miran al mar.
 
-    Segunda mitad de "que el perímetro tipo patio quede más marcado": el seto da la masa y el
-    cerco da la línea. Es el mismo cerco de la referencia —tablillas verticales separadas, no
-    tabique corrido—, y por eso funciona donde el sobrecimiento de piedra no funcionaba: una
-    tablilla es un elemento delgado y repetido, se lee como borde aunque el encuadre la corte.
-    Va sólo en los tres lados del mar; el lado de atrás queda abierto, que es por donde entra el
-    camino de acceso. Se abre además donde cruza el sendero a la playa.
+    El seto da la masa y el cerco da la línea. Es el cerco de tablillas verticales separadas de la
+    referencia, y funciona donde no funcionaba un sobrecimiento de piedra: una tablilla es un
+    elemento delgado y repetido, se lee como borde aunque el encuadre la corte.
+
+    **No va en rectángulo.** La primera versión seguía las cuatro caras del rectángulo de la casa
+    y era lo más cuadrado de la escena. Ahora recorre la misma curva modulada que el jardín
+    (`sitio_hp`), buscándola por bisección a lo largo de cada rayo que sale del centro de la casa:
+    serpentea con el borde plantado, las tablillas se inclinan con el terreno y el conjunto se lee
+    como un cerco de playa puesto a mano. Va sólo en los lados que miran al mar; atrás queda
+    abierto, que es por donde entra el camino, y se abre donde cruza el sendero a la playa.
     """
-    x0, x1 = -0.5 - CERCO, L + 0.5 + CERCO
-    y0, y1 = -1.3 - CERCO, 10.54 + CERCO * 0.45      # atrás se corta antes: ahí entra el camino
-    tramos = []                                       # (x, y, eje) de cada tablilla
-    px = x0
-    while px < x1:                                    # lado del mar
-        tramos.append((px, y0, "x"))
-        px += 0.26
-    for xl in (x0, x1):                               # los dos costados
-        py = y0
-        while py < y1:
-            tramos.append((xl, py, "y"))
-            py += 0.26
-    verts, faces = [], []
-    puestas = 0
-    for (px, py, eje) in tramos:
-        if path_dist(px, py) < 1.6:                   # el sendero a la playa cruza el cerco
+    pts = []
+    pasos = 520
+    for k in range(pasos):
+        ang = -math.pi + 2 * math.pi * k / pasos
+        ca, sa = math.cos(ang), math.sin(ang)
+        lo, hi = 1.0, 40.0                            # bisección sobre el radio desde el centro
+        for _ in range(26):
+            mid = (lo + hi) / 2
+            if sitio_hp(HC.x + ca * mid, HC.y + sa * mid) < CERCO:
+                lo = mid
+            else:
+                hi = mid
+        px, py = HC.x + ca * lo, HC.y + sa * lo
+        if py > HC.y + 6.0:                           # atrás no hay cerco: entra el camino
             continue
-        h = 0.88 + 0.07 * noise.noise(Vector((px * 1.7, py * 1.7, 3.3)))
+        if path_dist(px, py) < 1.7:                   # ni donde cruza el sendero
+            continue
+        pts.append((px, py, ang))
+    # tablillas a paso constante sobre la curva, no a paso de ángulo
+    verts, faces, puestas, ult = [], [], 0, None
+    for (px, py, ang) in pts:
+        if ult is not None and math.hypot(px - ult[0], py - ult[1]) < 0.25:
+            continue
+        ult = (px, py)
+        h = 0.84 + 0.10 * noise.noise(Vector((px * 1.7, py * 1.7, 3.3)))
         z = terrain_h(px, py) - 0.25
-        a, b = (0.045, 0.018) if eje == "x" else (0.018, 0.045)
+        # la tablilla se orienta perpendicular al radio y se inclina un poco al azar
+        nx, ny = math.cos(ang), math.sin(ang)
+        tx, ty = -ny, nx                              # tangente a la curva
+        incl = 0.09 * noise.noise(Vector((px * 2.3, py * 2.3, 7.1)))
+        a, b = 0.048, 0.016                           # media anchura y medio espesor
         base = len(verts)
-        for (dx, dy) in ((-a, -b), (a, -b), (a, b), (-a, b)):
-            verts.append((px + dx, py + dy, z))
-        for (dx, dy) in ((-a, -b), (a, -b), (a, b), (-a, b)):
-            verts.append((px + dx, py + dy, z + h))
+        for dz, lean in ((0.0, 0.0), (h, incl)):
+            for (u, v) in ((-a, -b), (a, -b), (a, b), (-a, b)):
+                verts.append((px + tx * u + nx * (v + lean), py + ty * u + ny * (v + lean), z + dz))
         faces += [(base, base + 1, base + 5, base + 4), (base + 1, base + 2, base + 6, base + 5),
                   (base + 2, base + 3, base + 7, base + 6), (base + 3, base, base + 4, base + 7),
                   (base + 4, base + 5, base + 6, base + 7)]

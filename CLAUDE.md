@@ -238,6 +238,11 @@ Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
   fijan contra su **alto medido** —están anotados en el script— porque a ojo salían matas de 3,9 m
   que el cliente leyó como árboles. La orilla quedó en −42 (no −52): más lejos la playa se va de
   cuadro y se pierde la primera línea al mar, que es lo que más les gusta.
+  **Y nada de eso puede medirse con `house_dist` crudo**, que da rectángulos concéntricos con la
+  casa: el sitio se lee como una estampa geométrica sobre la duna. `sitio_hp()` le suma una
+  modulación angular suave y ruido de dos octavas, los anillos se traslapan, la duna entra al 35 %
+  entre lo plantado y el cerco sigue esa misma curva por bisección. Es lo que pide la revisión
+  *"que se vea más integrado al entorno y no tan cuadrado todo"*.
   El detalle y lo que no funcionó están en `RECETA.md` §5 — leerlo antes de emplazar
   **cualquier** casa en una duna.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de

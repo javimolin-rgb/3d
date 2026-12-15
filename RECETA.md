@@ -411,6 +411,32 @@ muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
        versión. -42 deja los ~11 m de meseta que necesita el antejardín completo y la playa
        vuelve a entrar. La lección: **el antejardín se mide por lo que cabe entre el deck y el
        borde de la duna, no alejando la orilla hasta que entre**.
+  - **Que no se vea cuadrado** (cuarta vuelta: *"que se vea más integrado al entorno y no tan
+    cuadrado todo"*). El problema de fondo: patio, anillos y cerco se medían todos con
+    `house_dist` crudo, o sea eran rectángulos redondeados concéntricos con la casa, y desde el
+    aire el sitio se leía como una estampa geométrica pegada sobre la duna. Lo que lo arregla,
+    todo junto en `sitio_hp()`:
+    1. **Modulación angular** del radio: `lob = 1 + 0,17·sin(θ) + 0,11·sin(3θ) + 0,07·sin(5θ)`,
+       y se divide `house_dist` por ella. Ensancha el sitio por unos lados y lo achica por
+       otros. Con amplitudes más grandes (se probó 0,30/0,17/0,10) el patio se estira a 6 m por
+       un lado y a 2 por el otro, y la casa queda flotando en una explanada: hay que quedarse
+       corto.
+    2. **Ruido de dos octavas y amplitud grande** sobre la distancia (±1,9 m contra los ±0,45 de
+       antes): cada borde serpentea en vez de seguir la línea de la casa.
+    3. **Anillos traslapados**, con rampas de 1,6 m y cada uno empezando antes de que termine el
+       anterior: en la franja común conviven las dos tallas. Antes eran bandas limpias de 2 m y
+       se veían como tres aros pintados alrededor de la casa.
+    4. **La duna entra al sitio** al 35 % entre lo plantado (`w * (0,35 + 0,65·(1 − dentro))`).
+       Eso es lo que cose las dos vegetaciones; sin ello hay una línea divisoria por más que el
+       contorno serpentee.
+    5. **El cubresuelos llega al deck** (el anillo bajo arranca en 0,9 m y se mete por encima de
+       la grava). La explanada pelada alrededor es lo que hace ver la casa posada encima del
+       terreno en vez de metida en él.
+    6. **El cerco sigue la misma curva**, buscada por bisección sobre el radio desde el centro de
+       la casa (`sitio_hp` es compartida), con las tablillas perpendiculares a la tangente y algo
+       inclinadas al azar. En rectángulo era el elemento más cuadrado de la escena.
+    7. **El borde de lo aplanado también serpentea** en `terrain_h`, si no la duna se levanta
+       siguiendo un rectángulo redondeado y el escalón se ve desde el aire.
   - Roca suelta: en la primera versión iba a diez veces la de Huingán; con el jardín puesto vuelve
     a quedar por debajo de ella (0,030), porque ya no es el elemento que puebla el suelo.
   - Cerro lejano **sin bosque** salvo junto a las casas vecinas, que es donde hay riego.
