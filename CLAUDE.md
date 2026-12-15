@@ -243,6 +243,10 @@ Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
   modulación angular suave y ruido de dos octavas, los anillos se traslapan, la duna entra al 35 %
   entre lo plantado y el cerco sigue esa misma curva por bisección. Es lo que pide la revisión
   *"que se vea más integrado al entorno y no tan cuadrado todo"*.
+  **Y la frondosidad baja hacia el mar en degradado** (`mar`, continuo sobre todo el sitio, no un
+  corte en la fachada): la misma franja se planta con hoja ancha hacia el cerro y con especies
+  ralas y finas hacia el agua. En ese lado el relleno va con **pasto**, no con suculenta, que en
+  masa se lee como manchones pálidos.
   El detalle y lo que no funcionó están en `RECETA.md` §5 — leerlo antes de emplazar
   **cualquier** casa en una duna.
 - Casa Huingan (playa): `casa_huingan_3d.py` (casa desde el STL con `tools/extraer_huingan_stl.py`; recursos de

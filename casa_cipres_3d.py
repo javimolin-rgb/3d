@@ -992,7 +992,7 @@ def build_vegetation(sand, bq, ph):
     """Pastos de duna y arbustos con nodos de geometría sobre el terreno cercano, según un
     atributo 'veg' (0 en la playa, la pasarela y bajo la casa; 1 en la duna)."""
     me = sand.data
-    veg, cam, pat, duna, j1, j2, seto, setob = [], [], [], [], [], [], [], []
+    veg, cam, pat, duna, j1, j2, j2m, seto, setob = ([] for _ in range(9))
     for v in me.vertices:
         x, y = v.co.x, v.co.y
         d = shore_d(x, y)
@@ -1041,23 +1041,30 @@ def build_vegetation(sand, bq, ph):
         g1 = anillo(0.9, J1 + 1.4)
         g2 = anillo(J1 - 2.2, J2 + 1.6)
         g3 = anillo(J2 - 2.4, SETO_1 + 1.2)
-        # El anillo de borde se parte en dos según hacia dónde mira: *"los árboles que hay en una
-        # playa o son palmeras o crecen hacia atrás de la playa"*, *"dejar como máximo arbustos
-        # chicos [hacia la playa] y que se alcanzara a ver la playa adelante"*. Así que lo alto va
-        # atrás y a los costados, y hacia el mar queda la versión baja del mismo anillo: el
-        # perímetro sigue dibujado, pero no tapa la vista desde el deck ni desde el dron.
-        frente = min(1.0, max(0.0, (-1.3 - y) / 5.0))
+        # ---- la frondosidad baja hacia el mar ----------------------------------------
+        # *"Los árboles que hay en una playa o son palmeras o crecen hacia atrás de la playa"*,
+        # *"dejar como máximo arbustos chicos hacia la playa"*, y después: *"que las plantas que
+        # dan hacia el mar sean menos frondosas que las que están hacia el otro lado"*.
+        # `mar` es un degradado continuo de todo el sitio, 1 en el extremo que mira al agua y 0 en
+        # el que mira al cerro; no un corte en la línea de fachada, que dejaba las dos mitades
+        # distintas de golpe. Con él se reparten **las mismas franjas** entre dos juegos de
+        # especies: las frondosas de hoja ancha (searsia, didelta, othonna) pesan hacia atrás y
+        # las ralas y finas (rooibos, pastos, cheiridopsis) hacia el mar.
+        mar = min(1.0, max(0.0, (HC.y + 6.0 - y) / 16.0))
         j1.append(g1)
-        j2.append(g2 * (1.0 - 0.45 * frente))
-        seto.append(g3 * (1.0 - frente))
-        setob.append(g3 * frente)
+        j2.append(g2 * (1.0 - mar))          # matas de hoja ancha: hacia el cerro
+        j2m.append(g2 * mar)                 # pasto y suculenta: hacia el agua
+        seto.append(g3 * (1.0 - mar))
+        setob.append(g3 * mar)
         # La duna no se corta en el borde del sitio: entra un poco (al 35 %) entre lo plantado, y
         # eso es lo que cose las dos vegetaciones en vez de dejar un corte limpio.
         dentro = max(g1, g2, g3)
-        duna.append(max(0.0, min(1.0, w * (0.35 + 0.65 * (1.0 - dentro)) * (1.0 - pa))))
+        # la duna también se ralea hacia el agua, por la misma razón
+        duna.append(max(0.0, min(1.0, w * (0.35 + 0.65 * (1.0 - dentro))
+                                 * (1.0 - 0.40 * mar) * (1.0 - pa))))
         veg.append(max(0.0, min(1.0, max(w, g1, g2, g3) * (1.0 - pa))))
     for nombre, datos in (("veg", veg), ("camino", cam), ("patio", pat), ("duna", duna),
-                          ("j1", j1), ("j2", j2), ("seto", seto), ("setob", setob)):
+                          ("j1", j1), ("j2", j2), ("j2m", j2m), ("seto", seto), ("setob", setob)):
         at = me.attributes.new(nombre, "FLOAT", "POINT")
         at.data.foreach_set("value", datos)
     ng = bpy.data.node_groups.new("Duna", "GeometryNodeTree")
@@ -1141,28 +1148,35 @@ def build_vegetation(sand, bq, ph):
     scatter(ph["cheiri"], 0.25, 0.9, 1.5, 37, 0.44, 0.64, 0.15, 0.03, "duna")
     scatter(ph["roca"], 0.030, 0.3, 1.1, 40, 0.38, 0.60, 0.05, 0.40, "duna")
 
-    # --- el sitio: anillos graduados, y la gradación se lee en planta más que en altura -------
-    # Umbrales de ruido casi en cero para que cada anillo sea un manto parejo; cada especie vive
-    # en un solo anillo. La altura sigue creciendo hacia afuera, pero ahora el techo del jardín
-    # está en ~1,7 m y no en 3,9: es vegetación de playa.
-    # Anillo 1 — rastreras contra el patio (doca ~0,3 m, cheiridopsis ~0,6 m)
+    # --- el sitio: anillos graduados, y la frondosidad baja hacia el mar ---------------------
+    # Umbrales de ruido casi en cero para que cada anillo sea un manto parejo. El mismo anillo se
+    # planta con dos juegos de especies según el degradado `mar`: hacia el cerro las de hoja
+    # ancha (searsia, didelta, othonna), hacia el agua las ralas y finas (rooibos, pastos,
+    # cheiridopsis), más chicas y más separadas. Así la vegetación se va abriendo hacia la playa
+    # en vez de cortarse en una línea.
+    # Anillo 1 — rastreras contra el patio, iguales en todo el sitio (no son frondosas)
     scatter(ph["doca"], 7.0, 1.5, 2.4, 61, 0.02, 0.18, 0.5, 0.02, "j1")
     scatter(ph["cheiri"], 2.8, 1.4, 2.1, 62, 0.02, 0.20, 0.6, 0.03, "j1")
-    scatter(bq["Grass_Karl-foerster_B"], 1.60, 0.45, 0.70, 67, 0.04, 0.26, 0.7, 0.10, "j1")
     scatter(ph["flor"], 0.80, 0.6, 1.0, 63, 0.10, 0.34, 0.7, 0.10, "j1")
-    # Anillo 2 — matas medianas (0,3..1,0 m)
+    scatter(bq["Grass_Karl-foerster_B"], 1.60, 0.45, 0.70, 67, 0.04, 0.26, 0.7, 0.10, "j1")
+    # Anillo 2 hacia el cerro — matas de hoja ancha, 0,4..1,0 m
     scatter(ph["didelta"], 1.90, 0.32, 0.50, 64, 0.02, 0.20, 0.5, 0.05, "j2")
     scatter(ph["othonna"], 1.75, 0.35, 0.55, 65, 0.02, 0.22, 0.5, 0.06, "j2")
     scatter(bq["Grass_Karl-foerster_B"], 2.30, 0.55, 0.85, 66, 0.04, 0.24, 0.6, 0.10, "j2")
-    # Anillo 3a — borde hacia atrás y a los costados: lo más alto del sitio, ~1,2..1,7 m
+    # Anillo 2 hacia el mar — lo mismo pero rala y fina: pasto, suculenta y una mata ocasional
+    scatter(bq["Grass_Karl-foerster_B"], 3.40, 0.45, 0.70, 71, 0.04, 0.24, 0.6, 0.10, "j2m")
+    scatter(ph["cheiri"], 1.30, 1.4, 2.0, 72, 0.04, 0.26, 0.6, 0.03, "j2m")
+    scatter(ph["doca"], 2.00, 1.3, 2.1, 73, 0.06, 0.28, 0.5, 0.02, "j2m")
+    scatter(ph["othonna"], 0.45, 0.26, 0.40, 74, 0.10, 0.34, 0.5, 0.06, "j2m")
+    # Anillo 3 hacia el cerro — lo más alto del sitio, ~1,2..1,7 m
     scatter(ph["searsia"], 1.50, 0.50, 0.75, 51, 0.02, 0.18, 0.4, 0.04, "seto")
     scatter(ph["rooibos"], 1.25, 1.8, 2.8, 52, 0.02, 0.20, 0.4, 0.04, "seto")
     scatter(bq["Grass_Tall_A"], 3.10, 1.0, 1.5, 53, 0.02, 0.22, 0.5, 0.08, "seto")
-    # Anillo 3b — el mismo borde, pero hacia la playa: arbustos chicos, ~0,4..0,8 m, para que la
-    # playa y el mar se vean por encima desde el deck y desde el dron
-    scatter(ph["rooibos"], 2.20, 1.2, 1.8, 55, 0.02, 0.20, 0.4, 0.04, "setob")
-    scatter(ph["cheiri"], 1.60, 1.4, 2.1, 56, 0.02, 0.22, 0.5, 0.03, "setob")
-    scatter(bq["Grass_Karl-foerster_B"], 3.20, 0.5, 0.8, 57, 0.04, 0.24, 0.6, 0.10, "setob")
+    # Anillo 3 hacia el mar — arbustos chicos y ralos, ~0,3..0,7 m: la playa y el mar se ven por
+    # encima desde el deck y desde el dron
+    scatter(ph["rooibos"], 1.50, 0.9, 1.4, 55, 0.06, 0.26, 0.4, 0.04, "setob")
+    scatter(ph["cheiri"], 0.80, 1.3, 1.9, 56, 0.06, 0.28, 0.5, 0.03, "setob")
+    scatter(bq["Grass_Karl-foerster_B"], 3.20, 0.40, 0.62, 57, 0.08, 0.30, 0.6, 0.10, "setob")
     Lk.new(join.outputs[0], go.inputs[0])
     md = sand.modifiers.new("Duna", "NODES")
     md.node_group = ng

@@ -437,6 +437,19 @@ muerto. Las espigas en contraluz con el sol bajo son lo que da el efecto.
        inclinadas al azar. En rectángulo era el elemento más cuadrado de la escena.
     7. **El borde de lo aplanado también serpentea** en `terrain_h`, si no la duna se levanta
        siguiendo un rectángulo redondeado y el escalón se ve desde el aire.
+  - **La frondosidad baja hacia el mar, en degradado** (quinta vuelta: *"que las plantas que dan
+    hacia el mar sean menos frondosas que las que están hacia el otro lado"*). El reparto por
+    orientación ya existía pero era un **corte** en la línea de fachada y sólo afectaba al anillo
+    exterior. Ahora es `mar = clamp((HC.y + 6 − y) / 16)`, un degradado continuo de todo el
+    sitio: 1 en el extremo que mira al agua, 0 en el que mira al cerro. Con él **la misma franja
+    se planta con dos juegos de especies**, y el peso se reparte entre los dos:
+      - hacia el cerro, las de **hoja ancha**: searsia, didelta, othonna;
+      - hacia el agua, las **ralas y finas**: rooibos, pastos y cheiridopsis, más chicas y más
+        separadas (el anillo 2 pasa de atributo `j2` a `j2m`, el 3 de `seto` a `setob`).
+    La duna de afuera también se ralea un 40 % hacia el agua, por lo mismo.
+    Ojo con la cheiridopsis: en masa se lee como manchones pálidos, casi repollos, y el lado del
+    mar se va a gris. El relleno de ese lado tiene que ser **pasto**, que es dorado y responde a
+    la luz; la suculenta va de acento.
   - Roca suelta: en la primera versión iba a diez veces la de Huingán; con el jardín puesto vuelve
     a quedar por debajo de ella (0,030), porque ya no es el elemento que puebla el suelo.
   - Cerro lejano **sin bosque** salvo junto a las casas vecinas, que es donde hay riego.
