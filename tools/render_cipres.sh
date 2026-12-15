@@ -12,13 +12,20 @@ progreso() {
       echo "Render del recorrido de dron Casa Cipres"
       echo "Actualizado: $(TZ=America/Santiago date '+%d-%m %H:%M') (hora de Chile)"
       echo
+      hechos=0; todos=0
       for t in "$@"; do
         n=$(python3 -c "import re;print(re.search(r'\"$t\": (\d+)', open('casa_cipres_3d.py').read()).group(1))")
         k=$(find frames_cipres/$t -name 'f_*.png' -size +10k 2>/dev/null | wc -l)
+        hechos=$((hechos + k)); todos=$((todos + n))
         printf "  %s: %3d / %3d cuadros (%3d %%)\n" "$t" "$k" "$n" $((100 * k / n))
       done
+      echo
+      printf "Total: %d / %d cuadros (%d %%)\n" "$hechos" "$todos" $((100 * hechos / todos))
       ritmo=$(find frames_cipres -name 'f_*.png' -size +10k -mmin -60 2>/dev/null | wc -l)
-      [ "$ritmo" -gt 0 ] && printf "Ritmo: %d cuadros/hora\n" "$ritmo"
+      if [ "$ritmo" -gt 0 ]; then
+        falta=$(( (todos - hechos) * 60 / ritmo ))
+        printf "Ritmo: %d cuadros/hora; faltan unas %d h %02d min\n" "$ritmo" $((falta / 60)) $((falta % 60))
+      fi
       if ps aux | grep "vista dron" | grep -v grep > /dev/null; then
         echo "Blender: renderizando"
       else
