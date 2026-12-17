@@ -143,8 +143,8 @@ la película.
 **Deja de ser algo que pedirle al usuario**: el propio sitio publica la lámina "Planta y
 Distribución" de cada modelo, y `python3 tools/get_planos_web.py` la baja a
 `assets/<casa>/planta_sin_cotas.png` (1400 px de ancho, de sobra para mostrarla a 720x1280).
-Están **ocho de las nueve**; Ciprés no tiene planta publicada, su página ni siquiera trae el
-rótulo. Huingán y Peumo conservan el PDF del Drive, que es el dibujo calibrado en sus
+Están **las nueve**: la de Ciprés fue la última en aparecer (su página no traía el rótulo hasta
+el 17-12-2026) y la baja el mismo script, sin cambios. Huingán y Peumo conservan el PDF del Drive, que es el dibujo calibrado en sus
 `tools/plano_*.py`: la versión web es la misma planta con otra diagramación (vertical y con la
 franja de marca, en vez de apaisada con los dos pisos rotulados), así que cambiarla obligaría a
 recalibrar sin ganar nada.

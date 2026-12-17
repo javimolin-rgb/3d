@@ -18,7 +18,8 @@ de Neorigen): esas son las que están calibradas en `tools/plano_*.py` y son el 
 versión web es la misma planta con otra diagramación —vertical y con la franja de marca, en vez de
 apaisada con los dos pisos rotulados—, así que reemplazarlas obligaría a recalibrar sin ganar nada.
 
-Casa Ciprés no tiene planta publicada: su página no trae el rótulo.
+Casa Ciprés fue la última en publicarse: hasta el 17-12-2026 su página no traía el rótulo y la
+lámina había que pedírsela al cliente.
 
 Uso:  python3 tools/get_planos_web.py [--forzar]
 """

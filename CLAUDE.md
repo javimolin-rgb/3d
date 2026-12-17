@@ -36,12 +36,10 @@ y el conversor guarda sus planos en `assets/<casa>/materiales_<casa>.json`. Sin 
 que adivinarlo por el espesor y sale mal (las mamparas de baño miden 1 cm, igual que las caras de
 una hoja de puerta: se clasifican como madera).
 
-**La planta de Ciprés sí hay que pedirla**: es la única de las nueve que el sitio no publica y
-que tampoco está en el Drive. Las demás, no:
-
-**Las plantas sin cotas de la sección 4 ya no hay que pedirlas**: el sitio las publica y
-`tools/get_planos_web.py` las baja a `assets/<casa>/planta_sin_cotas.png` (ocho de las nueve;
-Ciprés no tiene planta publicada). Huingán y Peumo conservan su PDF del Drive, que es el que está
+**Las plantas sin cotas de la sección 4 no hay que pedirlas**: el sitio las publica y
+`tools/get_planos_web.py` las baja a `assets/<casa>/planta_sin_cotas.png`. Están **las nueve**:
+la de Ciprés era la que faltaba y apareció publicada el 17-12-2026, así que ya no se le pide al
+cliente. Huingán y Peumo conservan su PDF del Drive, que es el que está
 calibrado en sus `tools/plano_*.py`. Ojo: las nuevas son **PNG**, así que el `plano_<casa>.py` de
 cada casa abre la imagen directo en vez de pasarla por `pdftoppm`.
 
