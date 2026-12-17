@@ -191,7 +191,7 @@ Es la familia **más barata de arrancar**: casi todo se hereda.
 - 🟡 Vegetación ornamental (césped, palmeras o especies de jardín). La que hay es matorral
   silvestre.
 
-**Ciprés (norte, seco) — ✅ escena hecha, falta la planta de s4.**
+**Ciprés (norte, seco) — ✅ completa: las cinco secciones y la secuencia de 42 s.**
 - ✅ Modelo: bajado del Drive, convertido y extraído (`assets/cipres/casa.blend`).
 - ✅ HDRI: **no es `flamingo_pan`**. Medido con `tools/medir_sol_hdri.py`, su sol está en el
   horizonte (`SUN_ELEV` = 0,3°), justo lo contrario de la luz dura y vertical que pide el

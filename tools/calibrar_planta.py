@@ -18,7 +18,9 @@ coordenadas maximizando la correlación entre la tinta del dibujo deformado a pa
 del gradiente del render: las líneas de la planta tienen que caer sobre los bordes de la casa.
 
 Uso: python3 tools/calibrar_planta.py <carpeta_de_cuadros_s3> <lamina.pdf|.png> [mitad] [L D]
-  mitad = izq | der | todo  (por defecto izq: la lámina suele traer el 1er piso a la izquierda)
+  mitad = izq | der | arriba | abajo | todo  (por defecto izq: la lámina suele traer el 1er piso
+          a la izquierda, pero las hay que apilan los pisos —Ciprés— y ahí va arriba/abajo; el
+          corte parte la lámina en dos por la mitad, después de FRANJA)
   L D   = ancho y fondo de la casa en metros; por defecto los de Peumo. **Hay que pasarlos**: son
           los que fijan la afín metros→pantalla junto con plano.json, y con los de otra casa el
           ajuste converge igual pero a una escala equivocada.
@@ -55,6 +57,10 @@ def cargar_lamina(ruta, mitad, franja=0.0):
         im = im.crop((0, 0, im.width // 2, im.height))
     elif mitad == "der":
         im = im.crop((im.width // 2, 0, im.width, im.height))
+    elif mitad == "arriba":
+        im = im.crop((0, 0, im.width, im.height // 2))
+    elif mitad == "abajo":
+        im = im.crop((0, im.height // 2, im.width, im.height))
     return im
 
 

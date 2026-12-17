@@ -19,7 +19,7 @@ Emplazamiento de cada casa, en orden de trabajo (detalle en `RECETA.md` §5):
 6. Roble — nieve tipo centro de ski
 7. Maitén — mar roca
 8. Coihue — campo, que se note el trigo
-9. Ciprés — playa del norte, **con antejardín** ⚠️ — escena ✅, falta la planta de s4
+9. Ciprés — playa del norte, **con antejardín** ✅
 
 ⚠️ El primer Ciprés (campo al atardecer) **no** corresponde a su emplazamiento y está archivado
 en `archivo/cipres_v1/`: no partir de ahí, Ciprés se rehace desde Huingán.
@@ -220,6 +220,16 @@ Huingán, Peumo o Boldo hay que llevarse el arreglo desde ahí.
   corte sólo para rayos de cámara. No necesita `cerrar_puerta_acceso()`: en este modelo las hojas
   vienen cerradas, y `--vista puertas` lo verifica listándolas contra el plano de su muro.
   Fotos de aprobación con `tools/fotos_cipres.sh` (`output/cipres_propuesta/`).
+  **s4 = `tools/plano_cipres.py`, y muestra sólo el primer piso.** La lámina del sitio trae
+  "PRIMER PISO" y "SEGUNDO PISO", pero el modelo que llegó del Drive es de **un piso con doble
+  altura**: medida la geometría de `assets/cipres/casa.blend`, sobre 1,9 m no hay nada construido
+  salvo la lámpara colgante. Poner las dos plantas como en Boldo enseñaría un nivel que el
+  recorrido 3D no tiene. Por lo mismo s3 **no** lleva la pausa por piso de la receta.
+  Y sus tres números de calibración no los encuentra `tools/calibrar_planta.py` solo: converge a la
+  escala correcta pero se va de posición, porque la duna y el matorral dan más gradiente que las
+  paredes. Hubo que acotar la búsqueda a escalas posibles y al dibujo caído sobre la casa. La
+  lámina además va **espejada en vertical** (su eje Y crece hacia abajo, al revés que el PDF de
+  Huingán) y engrosada con MinFilter(3): a 56 px/m, un (9) deja paredes de 16 cm.
   **La casa no va apoyada en la arena.** La primera versión seguía la receta al pie ("arena y roca
   desnudas") y la revisión del cliente la rechazó: *"no se construye arriba de arena"*, *"debe ir
   más atrás, tiene que tener un antejardín y desde ahí hacia la playa"*, *"en la playa pero no en
